@@ -42,18 +42,23 @@ if (missing.length > 0) {
   console.error(
     `install-skills: missing source skill folder(s) under ${sourceRoot}: ${missing.join(", ")}`,
   );
-  process.exit(1);
-}
-
-for (const name of SKILL_NAMES) {
-  const source = join(sourceRoot, name);
-  const destination = join(destinationRoot, name);
-  try {
-    cpSync(source, destination, { recursive: true, force: true });
-  } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error);
-    console.error(`install-skills: failed to copy skill "${name}": ${reason}`);
-    process.exit(1);
+  // Set the exit code and exit naturally instead of calling process.exit(1):
+  // stderr writes to a pipe are asynchronous, and process.exit() can truncate
+  // the message before the invoking shell (PowerShell, cmd, bash, zsh) has
+  // captured it. The exit code stays 1 either way.
+  process.exitCode = 1;
+} else {
+  for (const name of SKILL_NAMES) {
+    const source = join(sourceRoot, name);
+    const destination = join(destinationRoot, name);
+    try {
+      cpSync(source, destination, { recursive: true, force: true });
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      console.error(`install-skills: failed to copy skill "${name}": ${reason}`);
+      process.exitCode = 1;
+      break;
+    }
+    console.log(destination);
   }
-  console.log(destination);
 }
