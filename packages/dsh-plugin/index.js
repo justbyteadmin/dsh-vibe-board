@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { BoardError, TicketboardEngine, defaultLegacyBoardPath, defaultRuntimeDir, mapError } from './engine.js';
+import { BoardError, TicketboardEngine, defaultLegacyBoardPath, defaultRuntimeDir, defaultVaultPath, mapError } from './engine.js';
 import { migrateLegacyBoard, previewMigration } from './migration.js';
 import { STATUSES, findSprint, findTicket, nextPullTask, pullRef, pullScopeExists, pullView, renderPullPrompt, renderVerifyPrompt } from './views.js';
 
@@ -45,7 +45,7 @@ export function apply(ctx, config) {
   const log = (message) => {
     try { ctx.logger?.warn?.('vibeboard: ' + message); } catch { /* logging must never break a tool */ }
   };
-  const vaultPath = pick(settings.vaultPath, env.VIBEBOARD_VAULT_PATH, '<home>/Vibeboard-DSH');
+  const vaultPath = pick(settings.vaultPath, defaultVaultPath(env));
   const runtimeDir = pick(settings.runtimeDir, env.VIBEBOARD_RUNTIME_DIR, defaultRuntimeDir(env));
   const legacyBoardPath = pick(settings.legacyBoardPath, env.VIBEBOARD_LEGACY_BOARD, defaultLegacyBoardPath(env));
   const engine = new TicketboardEngine({ vaultPath, runtimeDir, legacyBoardPath, log });
