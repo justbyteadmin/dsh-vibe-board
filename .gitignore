@@ -19,6 +19,8 @@ mcp_config.json
 # vault at <home>/Vibeboard-DSH, runtime at <DSH_HOME>/vibeboard-obsidian)
 Vibeboard-DSH/
 .vibeboard/
+vibeboard-obsidian/
+vibeboard/
 vault/
 vibeboard-runtime/
 
