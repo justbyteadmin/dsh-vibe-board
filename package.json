@@ -1,0 +1,20 @@
+{
+  "name": "ticketboard-obsidian",
+  "version": "0.2.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "npm run build --workspace=@vibeboard/shared && npm run build --workspace=@vibeboard/vault-store",
+    "typecheck": "npm run typecheck --workspace=@vibeboard/shared && npm run typecheck --workspace=@vibeboard/vault-store && npm run check --workspace=@local/dsh-vibeboard-obsidian",
+    "test": "npm test --workspace=@vibeboard/shared && npm test --workspace=@vibeboard/vault-store && npm run check --workspace=@local/dsh-vibeboard-obsidian"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.2",
+    "vitest": "^3.1.1",
+    "@types/node": "^26.6.11"
+  }
+}
