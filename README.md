@@ -141,6 +141,10 @@ The typical loop:
 4. **Pull work**: start a whole-ticket or whole-sprint Pull; each task runs in a fresh DSH session with a workspace/model you choose (the workspace defaults to the registered workspace matching the project's repo path; there is no silent fallback). One Pull can be active or paused at a time.
 5. **Close out**: agent-driven task completion requires a four-line handoff delta (`Changed / Contracts / Verified / Next/Caveats`). On tickets with a `Verify` field, a fresh verifier session records an independent verdict via `vibeboard_verify` (the verifier actor must differ from the claimant); a `fail` verdict reopens the task and pauses the Pull with `PULL_VERIFY_FAILED`.
 
+### Project controls in the panel
+
+The Ticket board toolbar always shows the selected **Project** dropdown — even when the vault has only one project — alongside **New project** and **Rename project**. **New project** takes a display name plus an optional key prefix and repository path, creates the vault project folder, and switches to it. **Rename project** changes only the display name; ticket keys and the vault folder stay the same. Both use the same host operation as `vibeboard_project`.
+
 ### The ten `vibeboard_*` tools
 
 | Tool | What it does |

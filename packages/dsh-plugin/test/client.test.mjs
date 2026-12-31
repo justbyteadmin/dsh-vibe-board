@@ -24,7 +24,7 @@ const client = definition.factory((name) => {
   if (name === 'react') return reactStub;
   throw new Error('unexpected require ' + name);
 });
-const { filterSprintTickets, countHiddenCompletedTickets, sprintActionAvailability } = client.__testing;
+const { filterSprintTickets, countHiddenCompletedTickets, sprintActionAvailability, buildProjectPayload } = client.__testing;
 
 const tickets = [
   { ticketKey: 'A-1', sprintId: 'active' },
@@ -71,4 +71,30 @@ assert.deepEqual(sprintActionAvailability({ status: 'active' }), { selected: tru
 assert.deepEqual(sprintActionAvailability({ status: 'planned' }), { selected: true, selectable: true, hintKey: null });
 assert.deepEqual(sprintActionAvailability({ status: 'completed' }), { selected: true, selectable: false, hintKey: 'sprintClosedHint' });
 assert.deepEqual(sprintActionAvailability({ status: 'archived' }), { selected: true, selectable: false, hintKey: 'sprintClosedHint' });
+
+assert.deepEqual(
+  buildProjectPayload('create', { name: '  New Board  ' }, undefined),
+  { ok: true, errorKey: null, payload: { action: 'create', name: 'New Board' } },
+  'create trims the name and omits empty optional fields',
+);
+assert.deepEqual(
+  buildProjectPayload('create', { name: 'New Board', key: ' NB ', repoPath: ' D:/repo ' }, undefined),
+  { ok: true, errorKey: null, payload: { action: 'create', name: 'New Board', key: 'NB', repoPath: 'D:/repo' } },
+);
+assert.deepEqual(
+  buildProjectPayload('create', { name: '   ' }, undefined),
+  { ok: false, errorKey: 'projectNameRequired', payload: null },
+);
+assert.deepEqual(
+  buildProjectPayload('rename', { name: 'Renamed' }, { key: 'VIBEBOAR', name: 'Vibe Board Public' }),
+  { ok: true, errorKey: null, payload: { action: 'rename', project: 'VIBEBOAR', name: 'Renamed' } },
+);
+assert.deepEqual(
+  buildProjectPayload('rename', { name: 'Vibe Board Public' }, { key: 'VIBEBOAR', name: 'Vibe Board Public' }),
+  { ok: false, errorKey: 'projectNameUnchanged', payload: null },
+);
+assert.deepEqual(
+  buildProjectPayload('rename', { name: 'Renamed' }, undefined),
+  { ok: false, errorKey: 'renameUnavailable', payload: null },
+);
 console.log('CLIENT OK');

@@ -92,6 +92,24 @@ window.__ModuleLoader__.load({
       return { selected: true, selectable: true, hintKey: null }
     }
 
+    /** Validate the inline project form and build the host operation payload. */
+    function buildProjectPayload(form, values, selectedProject) {
+      const source = values !== null && typeof values === 'object' ? values : {}
+      const name = typeof source.name === 'string' ? source.name.trim() : ''
+      if (name === '') return { ok: false, errorKey: 'projectNameRequired', payload: null }
+      if (form === 'rename') {
+        if (selectedProject === undefined || selectedProject === null) return { ok: false, errorKey: 'renameUnavailable', payload: null }
+        if (String(selectedProject.name ?? '').trim() === name) return { ok: false, errorKey: 'projectNameUnchanged', payload: null }
+        return { ok: true, errorKey: null, payload: { action: 'rename', project: selectedProject.key, name } }
+      }
+      const payload = { action: 'create', name }
+      const key = typeof source.key === 'string' ? source.key.trim() : ''
+      if (key !== '') payload.key = key
+      const repoPath = typeof source.repoPath === 'string' ? source.repoPath.trim() : ''
+      if (repoPath !== '') payload.repoPath = repoPath
+      return { ok: true, errorKey: null, payload }
+    }
+
     const en = {
       panel: 'Ticket board',
       title: 'Ticket board',
@@ -100,6 +118,24 @@ window.__ModuleLoader__.load({
       refresh: 'Refresh',
       refreshing: 'Refreshing…',
       project: 'Project',
+      newProject: 'New project',
+      renameProject: 'Rename project',
+      createProjectAction: 'Create project',
+      projectName: 'Project name',
+      projectNamePlaceholder: 'Project display name',
+      projectKey: 'Key prefix',
+      projectKeyPlaceholder: 'Optional — derived from the name',
+      projectRepoPath: 'Repository path',
+      projectRepoPlaceholder: 'Optional — matches a Pull workspace',
+      save: 'Save',
+      saving: 'Saving…',
+      projectCreated: 'Project created',
+      projectRenamed: 'Project renamed',
+      newProjectHint: 'Creates a project folder in the vault and switches to it.',
+      renameProjectHint: 'Changes the display name only; ticket keys and the vault folder stay the same.',
+      projectNameRequired: 'Enter a project name.',
+      projectNameUnchanged: 'Enter a different name.',
+      renameUnavailable: 'No project is selected.',
       sprint: 'Sprint',
       allSprints: 'All sprints',
       backlog: 'Backlog',
@@ -229,6 +265,24 @@ window.__ModuleLoader__.load({
       refresh: '刷新',
       refreshing: '正在刷新…',
       project: '项目',
+      newProject: '新建项目',
+      renameProject: '重命名项目',
+      createProjectAction: '创建项目',
+      projectName: '项目名称',
+      projectNamePlaceholder: '项目显示名称',
+      projectKey: 'Key 前缀',
+      projectKeyPlaceholder: '可选 — 默认由名称生成',
+      projectRepoPath: '仓库路径',
+      projectRepoPlaceholder: '可选 — 用于匹配 Pull 工作区',
+      save: '保存',
+      saving: '正在保存…',
+      projectCreated: '项目已创建',
+      projectRenamed: '项目已重命名',
+      newProjectHint: '在仓库中新建项目文件夹并切换过去。',
+      renameProjectHint: '只修改显示名称，工单 key 和仓库文件夹保持不变。',
+      projectNameRequired: '请输入项目名称。',
+      projectNameUnchanged: '请输入不同的名称。',
+      renameUnavailable: '当前没有选中的项目。',
       sprint: '冲刺',
       allSprints: '全部冲刺',
       backlog: '待办池',
@@ -417,6 +471,7 @@ window.__ModuleLoader__.load({
       '.vb-migration-main { min-width: 0; flex: 1 1 320px; }',
       '.vb-migration-counts { margin-top: 4px; color: var(--dsw-alias-label-tertiary); font-size: 12px; }',
       '.vb-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-bottom: 16px; }',
+      '.vb-project-form { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-bottom: 14px; padding: 10px 12px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 10px; background: var(--dsw-alias-bg-layer-1); }',
       '.vb-field { display: inline-flex; align-items: center; gap: 6px; color: var(--dsw-alias-label-secondary); font-size: 12px; }',
       '.vb-select { height: 28px; max-width: 240px; padding: 0 8px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 7px; background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); font: inherit; font-size: 13px; }',
       '.vb-btn { height: 28px; padding: 0 12px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 7px; background: transparent; color: var(--dsw-alias-label-secondary); font: inherit; font-size: 12px; cursor: pointer; }',
@@ -670,6 +725,11 @@ window.__ModuleLoader__.load({
       const [confirmDeleteProject, setConfirmDeleteProject] = useState(false)
       const [deleteProjectConfirmName, setDeleteProjectConfirmName] = useState('')
       const [deletingProject, setDeletingProject] = useState(false)
+      const [projectForm, setProjectForm] = useState(null)
+      const [projectNameInput, setProjectNameInput] = useState('')
+      const [projectKeyInput, setProjectKeyInput] = useState('')
+      const [projectRepoInput, setProjectRepoInput] = useState('')
+      const [savingProject, setSavingProject] = useState(false)
       const [pullChooser, setPullChooser] = useState(null)
       const [migration, setMigration] = useState(null)
       const [migrationOpen, setMigrationOpen] = useState(false)
@@ -744,6 +804,10 @@ window.__ModuleLoader__.load({
       useEffect(() => {
         setConfirmDeleteProject(false)
         setDeleteProjectConfirmName('')
+        setProjectForm(null)
+        setProjectNameInput('')
+        setProjectKeyInput('')
+        setProjectRepoInput('')
       }, [board === null ? null : board.projectId])
 
       const runOp = useCallback(async (payload) => {
@@ -1037,6 +1101,63 @@ window.__ModuleLoader__.load({
         return board.projects.find((row) => row.id === board.projectId)
       }, [board])
 
+      const openProjectForm = (mode) => {
+        setProjectForm(mode)
+        setProjectNameInput(mode === 'rename' && selectedProject !== undefined ? selectedProject.name : '')
+        setProjectKeyInput('')
+        setProjectRepoInput('')
+        setConfirmDeleteProject(false)
+        setDeleteProjectConfirmName('')
+        setActionError(null)
+        setNotice(null)
+      }
+      const closeProjectForm = () => {
+        setProjectForm(null)
+        setProjectNameInput('')
+        setProjectKeyInput('')
+        setProjectRepoInput('')
+      }
+      const projectSubmission = projectForm === null
+        ? null
+        : buildProjectPayload(projectForm, { name: projectNameInput, key: projectKeyInput, repoPath: projectRepoInput }, selectedProject)
+      /** Create a project or rename the selected one, then reload the board on the affected project. */
+      const saveProject = async () => {
+        if (busyRef.current !== null) return
+        const submission = buildProjectPayload(projectForm, { name: projectNameInput, key: projectKeyInput, repoPath: projectRepoInput }, selectedProject)
+        if (!submission.ok) return
+        markBusy('project')
+        setSavingProject(true)
+        setActionError(null)
+        setNotice(null)
+        try {
+          const result = await operation('project', submission.payload)
+          if (mounted.current) {
+            setProjectForm(null)
+            setProjectNameInput('')
+            setProjectKeyInput('')
+            setProjectRepoInput('')
+          }
+          if (submission.payload.action === 'create') {
+            const created = result !== null && typeof result === 'object' && result.project ? result.project : null
+            const nextKey = created !== null && typeof created.key === 'string' && created.key !== '' ? created.key : ''
+            if (mounted.current) setNotice(t('projectCreated') + ' · ' + t('saved'))
+            if (nextKey !== '') {
+              setProject(nextKey)
+              await load({ project: nextKey })
+            } else {
+              await load()
+            }
+          } else {
+            if (mounted.current) setNotice(t('projectRenamed') + ' · ' + t('saved'))
+            await load()
+          }
+        } catch (failure) {
+          if (mounted.current) setActionError({ key: 'project', failure })
+        } finally {
+          if (mounted.current) { setSavingProject(false); markBusy(null) }
+        }
+      }
+
       const boardErrorText = error === null ? null : describe(t, error) === '' ? t('boardError') : t('boardError') + ' ' + describe(t, error)
       const sprintErrorText = actionError !== null && actionError.key === 'sprint' ? describe(t, actionError.failure) : null
       const projectErrorText = actionError !== null && actionError.key === 'project' ? describe(t, actionError.failure) : null
@@ -1069,6 +1190,54 @@ window.__ModuleLoader__.load({
       }
 
       const hasTickets = tickets.length > 0
+      const projectFormBlock = projectForm === null
+        ? null
+        : h('div', { className: 'vb-project-form', role: 'group', 'aria-label': projectForm === 'rename' ? t('renameProject') : t('newProject') },
+            h('label', { className: 'vb-field' }, t('projectName'),
+              h('input', {
+                type: 'text',
+                className: 'vb-select',
+                value: projectNameInput,
+                placeholder: t('projectNamePlaceholder'),
+                'aria-label': t('projectName'),
+                autoFocus: true,
+                disabled: busyKey !== null,
+                onChange: (event) => { setProjectNameInput(event.target.value) },
+              })),
+            projectForm === 'create'
+              ? h('label', { className: 'vb-field' }, t('projectKey'),
+                  h('input', {
+                    type: 'text',
+                    className: 'vb-select',
+                    value: projectKeyInput,
+                    placeholder: t('projectKeyPlaceholder'),
+                    'aria-label': t('projectKey'),
+                    disabled: busyKey !== null,
+                    onChange: (event) => { setProjectKeyInput(event.target.value) },
+                  }))
+              : null,
+            projectForm === 'create'
+              ? h('label', { className: 'vb-field' }, t('projectRepoPath'),
+                  h('input', {
+                    type: 'text',
+                    className: 'vb-select',
+                    value: projectRepoInput,
+                    placeholder: t('projectRepoPlaceholder'),
+                    'aria-label': t('projectRepoPath'),
+                    disabled: busyKey !== null,
+                    onChange: (event) => { setProjectRepoInput(event.target.value) },
+                  }))
+              : null,
+            h('button', {
+              type: 'button',
+              className: 'vb-btn',
+              disabled: busyKey !== null || projectSubmission === null || !projectSubmission.ok,
+              title: projectSubmission !== null && !projectSubmission.ok ? t(projectSubmission.errorKey) : undefined,
+              onClick: () => { void saveProject() },
+            }, savingProject ? t('saving') : projectForm === 'rename' ? t('save') : t('createProjectAction')),
+            h('button', { type: 'button', className: 'vb-btn', disabled: busyKey !== null, onClick: closeProjectForm }, t('cancel')),
+            h('span', { className: 'vb-muted' }, t(projectForm === 'rename' ? 'renameProjectHint' : 'newProjectHint')),
+          )
       // Keep all sprint actions visible: selecting an open sprint enables
       // Complete/Pull, and selecting any sprint enables Delete. The disabled
       // state carries a visible hint so the actions are discoverable from the
@@ -1083,6 +1252,11 @@ window.__ModuleLoader__.load({
       } else if (board === null || board.projects.length === 0) {
         content = h(React.Fragment, null,
           notice === null ? null : h('div', { className: 'vb-notice', role: 'status' }, notice),
+          projectFormBlock === null
+            ? h('div', { className: 'vb-toolbar' },
+                h('button', { type: 'button', className: 'vb-btn', disabled: busyKey !== null, onClick: () => { openProjectForm('create') } }, t('newProject')),
+              )
+            : projectFormBlock,
           h('div', { className: 'vb-empty' },
             h('p', { className: 'vb-muted' }, t('empty')),
             h('p', { className: 'vb-muted' }, t('emptyHint')),
@@ -1090,16 +1264,20 @@ window.__ModuleLoader__.load({
         )
       } else {
         content = h(React.Fragment, null,
+          projectFormBlock,
           h('div', { className: 'vb-toolbar' },
-            board.projects.length > 1
-              ? h('label', { className: 'vb-field' }, t('project'),
-                  h('select', {
-                    className: 'vb-select',
-                    value: project ?? board.projectKey ?? '',
-                    onChange: (event) => { changeProject(event.target.value) },
-                  }, board.projects.map((row) => h('option', { value: row.key, key: row.id }, row.key + ' — ' + row.name))),
-                )
-              : null,
+            h('label', { className: 'vb-field' }, t('project'),
+              h('select', {
+                className: 'vb-select',
+                value: project ?? board.projectKey ?? '',
+                disabled: busyKey !== null,
+                onChange: (event) => { changeProject(event.target.value) },
+              }, board.projects.map((row) => h('option', { value: row.key, key: row.id }, row.key + ' — ' + row.name))),
+            ),
+            h('button', { type: 'button', className: 'vb-btn', disabled: busyKey !== null, onClick: () => { openProjectForm('create') } }, t('newProject')),
+            selectedProject === undefined
+              ? null
+              : h('button', { type: 'button', className: 'vb-btn', disabled: busyKey !== null, onClick: () => { openProjectForm('rename') } }, t('renameProject')),
             selectedProject !== undefined
               ? (confirmDeleteProject
                   ? h(React.Fragment, null,
@@ -1401,7 +1579,7 @@ window.__ModuleLoader__.load({
     // Pure helpers used by the panel; exposed for the Node-side client tests
     // without changing the browser module surface.
     Object.defineProperty(module, '__testing', {
-      value: { isClosedSprint, filterSprintTickets, countHiddenCompletedTickets, sprintActionAvailability },
+      value: { isClosedSprint, filterSprintTickets, countHiddenCompletedTickets, sprintActionAvailability, buildProjectPayload },
     })
     return module
   },
