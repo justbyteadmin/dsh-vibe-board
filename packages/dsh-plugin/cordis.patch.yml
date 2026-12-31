@@ -1,0 +1,5 @@
+- insert:
+    - id: '@local/dsh-vibeboard-obsidian:board'
+      name: '@local/dsh-vibeboard-obsidian'
+      config:
+        vaultPath: '<home>/Vibeboard-DSH'

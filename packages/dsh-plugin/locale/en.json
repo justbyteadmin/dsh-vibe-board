@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Ticket board",
+    "description": "Local Ticketboard backed by your dedicated Obsidian vault. Keeps handoff tickets, tasks, blocker graphs and Pull runs working with auto-handoff to fresh DSH sessions; data stays on this machine."
+  }
+}
