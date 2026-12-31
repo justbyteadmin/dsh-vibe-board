@@ -10,7 +10,8 @@
   "scripts": {
     "build": "npm run build --workspace=@vibeboard/shared && npm run build --workspace=@vibeboard/vault-store",
     "typecheck": "npm run typecheck --workspace=@vibeboard/shared && npm run typecheck --workspace=@vibeboard/vault-store && npm run check --workspace=@local/dsh-vibeboard-obsidian",
-    "test": "npm test --workspace=@vibeboard/shared && npm test --workspace=@vibeboard/vault-store && npm run check --workspace=@local/dsh-vibeboard-obsidian"
+    "test": "npm test --workspace=@vibeboard/shared && npm test --workspace=@vibeboard/vault-store && npm run check --workspace=@local/dsh-vibeboard-obsidian && node --test scripts/install-skills.test.mjs",
+    "install:skills": "node scripts/install-skills.mjs"
   },
   "devDependencies": {
     "typescript": "^5.8.2",
