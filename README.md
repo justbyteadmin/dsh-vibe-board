@@ -1,6 +1,14 @@
-# Vibe Board
+<p align="center">
+  <img src="docs/assets/logo.svg" alt="Vibe Board" width="88" />
+</p>
 
-Obsidian-backed Ticketboard for DeepSeek Harness (DSH): projects, sprints, tickets, tasks, blockers, and handoff deltas stored as Markdown/YAML notes in a dedicated local Obsidian vault, with Bases views and fresh-session Pull orchestration driven from the DSH sidebar.
+<h1 align="center">Vibe Board</h1>
+
+<p align="center">
+  Obsidian-backed Ticketboard for <strong>DeepSeek Harness (DSH)</strong> — projects, sprints, tickets, tasks, blockers, and handoff deltas stored as Markdown/YAML notes in a dedicated local Obsidian vault, with Bases views and fresh-session Pull orchestration driven from the DSH sidebar.
+</p>
+
+---
 
 Windows-first and provided as-is under the MIT license. All board data stays on your machine: there is no telemetry, analytics, cloud sync, or hosting.
 

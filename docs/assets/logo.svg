@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" fill="none" role="img" aria-label="VibeBoard logo">
+  <defs>
+    <linearGradient id="vb-bg" x1="16" y1="12" x2="112" y2="116" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#312e81"/>
+      <stop offset="0.55" stop-color="#1e1b4b"/>
+      <stop offset="1" stop-color="#0f172a"/>
+    </linearGradient>
+    <linearGradient id="vb-rim" x1="20" y1="20" x2="108" y2="108" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#818cf8" stop-opacity="0.72"/>
+      <stop offset="1" stop-color="#34d399" stop-opacity="0.38"/>
+    </linearGradient>
+  </defs>
+  <rect x="10" y="10" width="108" height="108" rx="26" fill="url(#vb-bg)"/>
+  <rect x="10.75" y="10.75" width="106.5" height="106.5" rx="25.25" stroke="url(#vb-rim)" stroke-width="1.5"/>
+  <!-- Three Kanban board columns -->
+  <rect x="26" y="28" width="22" height="72" rx="6" fill="#0f172a" fill-opacity="0.62" stroke="#6366f1" stroke-opacity="0.32" stroke-width="1.5"/>
+  <rect x="53" y="28" width="22" height="72" rx="6" fill="#0f172a" fill-opacity="0.62" stroke="#6366f1" stroke-opacity="0.32" stroke-width="1.5"/>
+  <rect x="80" y="28" width="22" height="72" rx="6" fill="#0f172a" fill-opacity="0.62" stroke="#6366f1" stroke-opacity="0.32" stroke-width="1.5"/>
+  <!-- Ticket cards -->
+  <rect x="30" y="34" width="14" height="12" rx="3" fill="#38bdf8"/>
+  <rect x="30" y="51" width="14" height="18" rx="3" fill="#38bdf8" fill-opacity="0.45"/>
+  <rect x="30" y="74" width="14" height="10" rx="3" fill="#94a3b8" fill-opacity="0.35"/>
+  <rect x="57" y="34" width="14" height="16" rx="3" fill="#a78bfa"/>
+  <rect x="57" y="55" width="14" height="12" rx="3" fill="#a78bfa" fill-opacity="0.5"/>
+  <rect x="84" y="34" width="14" height="12" rx="3" fill="#34d399"/>
+  <rect x="84" y="51" width="14" height="12" rx="3" fill="#34d399" fill-opacity="0.55"/>
+  <!-- Verified checkmark badge -->
+  <circle cx="91" cy="85" r="14" fill="#10b981" stroke="#0f172a" stroke-width="3.5"/>
+  <path d="M85 85L89.2 89.2L97.5 80.5" stroke="#ffffff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
