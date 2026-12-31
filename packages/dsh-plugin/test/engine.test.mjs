@@ -43,12 +43,12 @@ try {
     'Guard: waits for ticket one',
     '',
   ].join('\n');
-  const imported = await engine.importHandoff({ markdown, project: 'TEST', projectName: 'Test Board', sprintName: 'Sprint 1', sprintGoal: 'Ship it', repoPath: 'C:/Users/your-name/ticketboard' });
+  const imported = await engine.importHandoff({ markdown, project: 'TEST', projectName: 'Test Board', sprintName: 'Sprint 1', sprintGoal: 'Ship it', repoPath: 'C:/demo/ticketboard' });
   assert.equal(imported.count, 2);
   assert.equal(imported.projectKey, 'TEST');
   assert.deepEqual(imported.tickets.map((row) => row.ticketKey), ['TEST-1', 'TEST-2']);
   const board = await engine.readBoardView({ includeCompleted: true });
-  assert.equal(board.projects[0].repoPath, 'C:/Users/your-name/ticketboard');
+  assert.equal(board.projects[0].repoPath, 'C:/demo/ticketboard');
   assert.equal(board.sprints.length, 1);
   assert.equal(board.tickets.length, 2);
   assert.equal(board.tickets[0].context, '~54k = 25k fixed + 22k files + 7k verify');
@@ -119,7 +119,7 @@ try {
   await expectCode(engine.editSprint({ action: 'complete', sprint: archivedSprint.sprint.id, project: 'TEST' }, { actor: 'agent' }), 'SPRINT_ALREADY_COMPLETED');
   const archivedView = (await engine.readBoardView({ projectKey: 'TEST', includeCompleted: true })).sprints.find((row) => row.id === archivedSprint.sprint.id);
   assert.equal(archivedView.status, 'archived');
-  const projectCreated = await engine.createOrRenameProject({ name: 'Another Board', key: 'ANOTHER', repoPath: 'C:/demo/some/repo' });
+  const projectCreated = await engine.createOrRenameProject({ name: 'Another Board', key: 'ANOTHER', repoPath: 'C:/demo/another-board' });
   assert.equal(projectCreated.project.key, 'ANOTHER');
   const renamed = await engine.createOrRenameProject({ project: 'ANOTHER', name: 'Renamed Board' });
   assert.equal(renamed.project.name, 'Renamed Board');

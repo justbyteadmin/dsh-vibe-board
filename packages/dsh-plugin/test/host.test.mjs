@@ -34,8 +34,8 @@ const modelCatalog = {
   ],
 };
 const workspaces = [
-  { id: 'ws-default', title: 'default-workspace', path: 'C:\\Users\\your-name\\default-workspace' },
-  { id: 'ws-ticketboard', title: 'ticketboard', path: 'C:\\Users\\your-name\\ticketboard' },
+  { id: 'ws-default', title: 'default-workspace', path: 'C:\\demo\\default-workspace' },
+  { id: 'ws-ticketboard', title: 'ticketboard', path: 'C:\\demo\\ticketboard' },
 ];
 const sessionController = {
   async create(request) {
