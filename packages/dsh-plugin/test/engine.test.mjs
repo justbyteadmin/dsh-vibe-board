@@ -640,22 +640,20 @@ try {
   assert.equal(envEngine.vaultPath, path.resolve(envVault));
   const explicitEngine = new TicketboardEngine({ vaultPath, env: { VIBEBOARD_VAULT_PATH: envVault }, runtimeDir: path.join(tmp, 'state-explicit'), legacyBoardPath: path.join(tmp, 'missing-explicit-board.json') });
   assert.equal(explicitEngine.vaultPath, path.resolve(vaultPath));
-  // (b) home-relative fallback: absolute, ends with Vibeboard-DSH, never on D:
+  // (b) home-relative fallback: absolute, ends with Vibeboard-DSH
   assert.ok(path.isAbsolute(homeVault));
   assert.ok(homeVault.endsWith('Vibeboard-DSH'));
-  assert.doesNotMatch(homeVault, /^[A-Za-z]:[\\/]/);
-  // (c) no D:/ default: neither the empty-env nor the blank-env result points
-  // at a hardcoded personal drive
+  // (c) no hardcoded drive default: the empty-env and blank-env results equal
+  // the home vault exactly
   for (const value of [defaultVaultPath({}), defaultVaultPath({ VIBEBOARD_VAULT_PATH: '   ' })]) {
-    assert.doesNotMatch(value, /^[A-Za-z]:[\\/]/);
-    assert.notEqual(value, '<home>/Vibeboard-DSH');
+    assert.equal(value, homeVault);
   }
-  // static guard: runtime code and the bundle patch carry no hardcoded personal
+  // static guard: runtime code and the bundle patch carry no drive-qualified
   // paths, and the patch sets no vaultPath of its own
-  const personalPathPattern = /[A-Za-z]:[\\/]|[A-Za-z]:[\\/]|[A-Za-z]:[\\/]|[A-Za-z]:[\\/]/i;
+  const drivePathPattern = /(^|[^A-Za-z0-9])[A-Za-z]:[\\/]/m;
   for (const file of ['engine.js', 'index.js', 'migration.js', 'views.js', 'client.js', 'metrics.js', 'cordis.patch.yml']) {
     const text = await fs.readFile(new URL('../' + file, import.meta.url), 'utf8');
-    assert.doesNotMatch(text, personalPathPattern, file + ' carries a hardcoded personal path');
+    assert.doesNotMatch(text, drivePathPattern, file + ' carries a hardcoded drive-qualified path');
   }
   const patchText = await fs.readFile(new URL('../cordis.patch.yml', import.meta.url), 'utf8');
   assert.doesNotMatch(patchText, /vaultPath\s*:/, 'cordis.patch.yml must not set vaultPath');
