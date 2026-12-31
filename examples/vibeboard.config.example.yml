@@ -2,13 +2,16 @@
 # Copy the block below into your DSH profile patch and adjust the placeholder
 # paths. Values are fake examples; never commit a config with real local paths.
 #
+# OS path note: <home> is your user home directory (Windows: %USERPROFILE%,
+# macOS/Linux: $HOME). Forward slashes work on Windows, macOS, and Linux.
+# <DSH home> is the trimmed DSH_HOME value, or <home>/.dsh when it is unset.
+#
 # Corresponding environment overrides (see .env.example):
 #   VIBEBOARD_VAULT_PATH, VIBEBOARD_RUNTIME_DIR, VIBEBOARD_LEGACY_BOARD
 - insert:
     - id: '@local/dsh-vibeboard-obsidian:board'
       name: '@local/dsh-vibeboard-obsidian'
       config:
-        vaultPath: 'C:/Users/your-name/Documents/Vibeboard-DSH'
-        runtimeDir: 'C:/Users/your-name/.dsh/vibeboard-obsidian'
-        legacyBoardPath: 'C:/Users/your-name/.dsh/vibeboard/board.json'
-
+        vaultPath: '<home>/Vibeboard-DSH'
+        runtimeDir: '<DSH home>/vibeboard-obsidian'
+        legacyBoardPath: '<DSH home>/vibeboard/board.json'

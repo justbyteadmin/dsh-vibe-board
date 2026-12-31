@@ -87,7 +87,7 @@ Guard: [1-line regression invariant]
 
 ## Writing to the Board
 
-**Backend:** this build is the Obsidian edition. Board state is a dedicated local Obsidian vault (config `vaultPath`, resolved from plugin settings, then the `VIBEBOARD_VAULT_PATH` environment variable, then `<home>/Vibeboard-DSH`); active Pull/runtime state is `%DSH_HOME%\vibeboard-obsidian\runtime.json`. `%DSH_HOME%\vibeboard\board.json` is only a legacy migration source. Write through the `vibeboard_*` tools, not by hand-editing vault notes. Valid Obsidian edits (checkbox, status, title, priority) are picked up by a ~2 s watcher; a task ticked in Obsidian is logged as a human completion and needs no handoff delta.
+**Backend:** this build is the Obsidian edition. Board state is a dedicated local Obsidian vault (config `vaultPath`, resolved from plugin settings, then the `VIBEBOARD_VAULT_PATH` environment variable, then `<home>/Vibeboard-DSH`); active Pull/runtime state is `<DSH home>/vibeboard-obsidian/runtime.json` (Windows: `%DSH_HOME%\vibeboard-obsidian\runtime.json`; `<DSH home>` is `<home>/.dsh` when `DSH_HOME` is unset). `<DSH home>/vibeboard/board.json` (Windows: `%DSH_HOME%\vibeboard\board.json`) is only a legacy migration source. Write through the `vibeboard_*` tools, not by hand-editing vault notes. Valid Obsidian edits (checkbox, status, title, priority) are picked up by a ~2 s watcher; a task ticked in Obsidian is logged as a human completion and needs no handoff delta.
 
 `vibeboard_import` takes `markdown` (required) plus optional `project`, `projectName`, `repoPath`, `sprintName`, `sprintGoal`, and `targetStatus` (`backlog | ready | in_progress`; default `ready`).
 
