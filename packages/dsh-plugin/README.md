@@ -39,9 +39,9 @@ Full reference: [docs/configuration.md](../../docs/configuration.md). Placeholde
 
 ## Build and test
 
-From the repository root (PowerShell, Node 24 LTS):
+From the repository root (Node 24 LTS; shell-neutral commands):
 
-```powershell
+```bash
 npm ci
 npm run build      # compiles @vibeboard/shared and @vibeboard/vault-store
 npm run typecheck  # typechecks both packages and checks this one

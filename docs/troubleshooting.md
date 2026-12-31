@@ -5,7 +5,7 @@ Practical diagnosis for the documented workflow. Setup steps: [installation.md](
 ## Baseline and support stance
 
 - The documented baseline is **DeepSeek Harness (DSH)**, **Obsidian with Bases**, **Git**, and **Node 24 LTS** + npm. If the board misbehaves, first confirm you are on this baseline.
-- **Windows-first**: every command in this repository is PowerShell. Other platforms are not tested and are not supported as-is.
+- **Cross-platform**: the documented commands are shell-neutral (git/npm/node). CI tests them on Windows, macOS, and Linux with Node 24; Node 22 is additionally tested on Linux (ubuntu-latest) only.
 - The project is **provided as-is** under the MIT license: no warranty, no SLA, no support guarantee. See [Limitations and support](#limitations-and-support) below.
 
 ## The plugin does not load, or the vibeboard_* tools do not appear
@@ -36,7 +36,7 @@ If the board appears empty or writes land somewhere unexpected:
 
 ## Runtime and lock files stay outside the vault
 
-Runtime state, locks, backups, and archives live in the **DSH-local runtime directory**, outside the vault - by default `<DSH home>/vibeboard-obsidian` (`%DSH_HOME%\vibeboard-obsidian`, or `%USERPROFILE%\.dsh\vibeboard-obsidian` when `DSH_HOME` is unset). Override it with the `runtimeDir` config key or the `VIBEBOARD_RUNTIME_DIR` environment variable.
+Runtime state, locks, backups, and archives live in the **DSH-local runtime directory**, outside the vault - by default `<DSH home>/vibeboard-obsidian`, where `<DSH home>` is the trimmed `DSH_HOME` environment variable or `<home>/.dsh` when it is unset. Override it with the `runtimeDir` config key or the `VIBEBOARD_RUNTIME_DIR` environment variable.
 
 Why they stay outside: `runtime.json` is machine-local orchestration state (the active Pull, session pointers) that is meaningless on another machine; lockfiles are transient coordination artifacts; backups and archives are not board content. Keeping them out keeps the vault pure, editable, and sync-safe. Details: [configuration.md](configuration.md).
 
@@ -91,14 +91,14 @@ Next/Caveats: what comes next, risks, or known gaps
 
 ## Skills do not appear (/grill-me, /handoff)
 
-- Copy both skill folders from the repository's `skills/` directory into `%USERPROFILE%\.dsh\skills` - the idempotent PowerShell commands and the confirm-listing step are in [skills/README.md](../skills/README.md).
+- Run `npm run install:skills` from the clone root: it copies both skill folders from the repository's `skills/` directory into `<DSH home>/skills` (or `<home>/.dsh/skills` when `DSH_HOME` is unset) and is idempotent. The new-session check is in [skills/README.md](../skills/README.md).
 - DSH loads skills at session start: start a **new** session and confirm `/grill-me` and `/handoff` appear.
 - The skills are optional workflow dependencies: the plugin loads and all `vibeboard_*` tools work without them, and `/handoff` degrades to Markdown output when no board tool is present. Details: [skills.md](skills.md).
 
 ## Limitations and support
 
-- **Windows-first.** Install, build, and verification commands are PowerShell. Other platforms are not tested and not supported as-is.
+- **Cross-platform.** Install, build, and verification commands are shell-neutral and CI-tested on Windows, macOS, and Linux with Node 24; Node 22 is additionally tested on Linux (ubuntu-latest) only.
 - **Local-only.** Board data lives in your configured vault and the DSH-local runtime directory. There is no telemetry, analytics, cloud sync, or hosting; nothing is sent off your machine by this project.
-- **Dependencies.** DSH with local bundle support, Obsidian with Bases, Git, and Node 24 LTS + npm form the CI-tested baseline. The plugin package depends only on the two workspace packages (`@vibeboard/shared`, `@vibeboard/vault-store`), which depend only on Zod.
+- **Dependencies.** DSH with local bundle support, Obsidian with Bases, Git, and Node 24 LTS + npm form the CI-tested baseline on Windows, macOS, and Linux (Node 22 additionally on Linux). The plugin package depends only on the two workspace packages (`@vibeboard/shared`, `@vibeboard/vault-store`), which depend only on Zod.
 - **Provided as-is.** MIT license, no warranty of any kind, no SLA, and no support guarantee. Issue responses and fixes are best-effort.
 - **Where to get help.** Open an issue in the repository with a minimal reproduction using fictional data. Never include private data (see [CONTRIBUTING.md](../CONTRIBUTING.md)); report vulnerabilities privately per [SECURITY.md](../SECURITY.md), never in public issues.

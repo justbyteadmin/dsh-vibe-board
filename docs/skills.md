@@ -5,7 +5,7 @@ This repository bundles two DSH workflow skills that drive the planning workflow
 - **`grill-me`** ([`skills/grill-me/SKILL.md`](../skills/grill-me/SKILL.md)) — interviews you in focused rounds until every design, UX, auth, and edge-case decision is locked, then closes with a compact Decision Summary.
 - **`handoff`** ([`skills/handoff/SKILL.md`](../skills/handoff/SKILL.md)) — turns the settled decisions into right-sized, token-budgeted sprint tickets and writes them to the board, or to Markdown when no board tool is present.
 
-Install steps — copying each skill folder into `%USERPROFILE%\.dsh\skills` — and the post-install new-session check live in [skills/README.md](../skills/README.md). This page explains when to use each skill and how handoff delivers its tickets.
+Install steps — running `npm run install:skills` from the clone root, which copies `skills/grill-me` and `skills/handoff` into `<DSH home>/skills` (or `<home>/.dsh/skills` when `DSH_HOME` is unset) — and the post-install new-session check are described in [skills/README.md](../skills/README.md) and summarized below. This page explains when to use each skill and how handoff delivers its tickets.
 
 ## When to install each skill
 
@@ -19,7 +19,13 @@ Install and run `/handoff` once the decisions are locked and you want the work s
 
 ### Installing both skills
 
-Both skills install the same way: copy each skill folder into `%USERPROFILE%\.dsh\skills`. The PowerShell commands, the confirm-listing step, and the new-session check are in [skills/README.md](../skills/README.md) and are not repeated here.
+Both skills install with one command from the clone root:
+
+```bash
+npm run install:skills
+```
+
+The installer (`scripts/install-skills.mjs`) copies `skills/grill-me` and `skills/handoff` into the DSH skills directory: `<DSH home>/skills` when the `DSH_HOME` environment variable is set to a non-empty value, otherwise `<home>/.dsh/skills`. It is Node-only (no shell required) and idempotent — re-running overwrites the previous copies.
 
 > **Note:** DSH loads skills at session start, so a skill installed mid-session stays invisible until you start a **new** DSH session. After installing, start a fresh session and confirm `/grill-me` and `/handoff` appear — the check is in [skills/README.md](../skills/README.md).
 

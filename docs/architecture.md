@@ -105,7 +105,7 @@ Bases is a core Obsidian capability, so the generated `.base` files open nativel
 
 ## Runtime state outside the vault
 
-The runtime directory (default `<DSH home>/vibeboard-obsidian`, i.e. `%DSH_HOME%/vibeboard-obsidian` or `%USERPROFILE%\.dsh\vibeboard-obsidian`; see [configuration.md](configuration.md)) holds everything that is *not* board content:
+The runtime directory (default `<DSH home>/vibeboard-obsidian`, where `<DSH home>` is the trimmed `DSH_HOME` environment variable or `<home>/.dsh` when it is unset; see [configuration.md](configuration.md)) holds everything that is *not* board content:
 
 - `runtime.json` - the active Pull (scope, ticket keys, current task, session pointer, verifier marker, workspace/model, per-task retry budget), the finished-run history, and the migration record. It is machine-local orchestration state and is never written into the vault.
 - `locks/` - transient lockfiles that serialize vault writes (a stale lock is reclaimed after 30 seconds).
@@ -113,6 +113,8 @@ The runtime directory (default `<DSH home>/vibeboard-obsidian`, i.e. `%DSH_HOME%
 - `archive/` - migration backups (`legacy-board-<timestamp>.json`), archived legacy Pull runs (`legacy-pulls-<timestamp>.json`), and the archive baseline that `vibeboard_metrics` reads.
 
 The engine writes `runtime.json` atomically (temp file plus rename) behind a serialized queue. Keeping this directory outside the vault keeps the vault pure, editable, and sync-safe; the reasoning is detailed in [configuration.md](configuration.md).
+
+Portability: all path handling is Node-only and platform-aware - vault paths are case-folded on Windows only, and the vault engine's external state directory (used when no explicit `stateDir` is passed) resolves to `<home>/.vibeboard` outside Windows (never a temp directory) - so the same code runs unchanged on Windows, macOS, and Linux.
 
 ## The watcher and external Obsidian edits
 

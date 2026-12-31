@@ -10,7 +10,7 @@
 
 ---
 
-Windows-first and provided as-is under the MIT license. All board data stays on your machine: there is no telemetry, analytics, cloud sync, or hosting.
+Cross-platform (Windows, macOS, and Linux) and provided as-is under the MIT license. All board data stays on your machine: there is no telemetry, analytics, cloud sync, or hosting.
 
 ## What is Vibe Board
 
@@ -60,7 +60,7 @@ Because board state is plain Markdown/YAML, Obsidian is a first-class editor: yo
 
 Kept outside the vault: the DSH-local runtime directory holds
 runtime.json, locks, backups, and Pull archives
-(%DSH_HOME%/vibeboard-obsidian by default).
+(<DSH home>/vibeboard-obsidian by default).
 ```
 
 Three npm workspaces:
@@ -78,15 +78,15 @@ The plugin reads and writes the vault only through `@vibeboard/vault-store`. Run
 - **Git** for cloning the repository.
 - **Node 24 LTS** (Node.js 24) + npm - the CI-tested baseline for `npm ci`, `npm run build`, `npm run typecheck`, and `npm test`.
 
-Windows-first: the commands in this README are PowerShell. Other platforms are not tested, and the project is not supported there as-is.
+Tested in CI on **Windows**, **macOS**, and **Linux** with Node 24; Node 22 is additionally tested on Linux (ubuntu-latest) only. The commands in this README are shell-neutral git/npm commands.
 
 ## Install
 
-Run every command from the clone root, in PowerShell (Windows-first).
+Run every command from the clone root in your shell (Windows, macOS, or Linux).
 
 ### 1. Clone and build
 
-```powershell
+```bash
 git clone https://github.com/justbyteadmin/dsh-vibe-board.git
 cd dsh-vibe-board
 npm ci
@@ -112,7 +112,7 @@ The vault path is resolved in this order:
 2. the `VIBEBOARD_VAULT_PATH` environment variable,
 3. `<home>/Vibeboard-DSH` (the default).
 
-Optional settings: `runtimeDir` - DSH-local runtime, locks, backups, and Pull archives (default `%DSH_HOME%/vibeboard-obsidian`, environment `VIBEBOARD_RUNTIME_DIR`) - and `legacyBoardPath` - the old JSON board to migrate from (default `%DSH_HOME%/vibeboard/board.json`, environment `VIBEBOARD_LEGACY_BOARD`).
+Optional settings: `runtimeDir` - DSH-local runtime, locks, backups, and Pull archives (default `<DSH home>/vibeboard-obsidian`, environment `VIBEBOARD_RUNTIME_DIR`) - and `legacyBoardPath` - the old JSON board to migrate from (default `<DSH home>/vibeboard/board.json`, environment `VIBEBOARD_LEGACY_BOARD`). `<DSH home>` is the trimmed `DSH_HOME` environment variable, or `<home>/.dsh` when it is unset.
 
 Placeholder templates live in [.env.example](.env.example) and [examples/vibeboard.config.example.yml](examples/vibeboard.config.example.yml). Use a dedicated local vault for this project; never point it at another application's live vault.
 
@@ -127,7 +127,7 @@ Two workflow skills ship in `skills/`:
 - **`grill-me`** (`grillme`) - interviews you in focused rounds to lock every design, UX, auth, and edge-case decision before coding, and closes with a Decision Summary.
 - **`handoff`** - turns settled decisions into right-sized, token-budgeted sprint tickets and writes them to the board.
 
-Copy both folders into your DSH skills directory `%USERPROFILE%\.dsh\skills`. The exact idempotent PowerShell commands, the confirm-listing step, and the new-session check live in [skills/README.md](skills/README.md). DSH loads skills at session start, so after installing, start a **new** DSH session and confirm `/grill-me` and `/handoff` appear.
+Install both folders with `npm run install:skills` from the clone root. The installer copies `skills/grill-me` and `skills/handoff` into the DSH skills directory - `<DSH home>/skills` when the `DSH_HOME` environment variable is set, otherwise `<home>/.dsh/skills` - and is idempotent. DSH loads skills at session start, so after installing, start a **new** DSH session and confirm `/grill-me` and `/handoff` appear. The new-session check and the `/grill-me` → `/handoff` flow are described in [skills/README.md](skills/README.md).
 
 The skills are workflow dependencies, not plugin-load requirements: the plugin loads and all `vibeboard_*` tools work without them. [docs/skills.md](docs/skills.md) explains when to use each skill.
 
@@ -172,7 +172,7 @@ Both captures come from an isolated demo DSH instance and show only fictional de
 
 ## Troubleshooting and limitations
 
-- **Windows-first**: install and verification commands are PowerShell; other platforms are not tested and not supported as-is.
+- **Cross-platform**: install and verification commands are shell-neutral (git/npm/node) and CI-tested on Windows, macOS, and Linux with Node 24; Node 22 is additionally tested on Linux only.
 - **Provided as-is** under the MIT license: no warranty and no support SLA.
 - **Local-only**: board data lives in your configured vault and the DSH-local runtime directory. There is no telemetry, analytics, cloud sync, or hosting.
 - **Bases views are viewed in Obsidian**: open the configured vault folder as a vault there.
@@ -186,7 +186,7 @@ Both captures come from an isolated demo DSH instance and show only fictional de
 
 - `npm ci`, then `npm run build`, `npm run typecheck`, and `npm test` from the clone root; `npm run build` compiles `packages/shared` and `packages/vault-store`, while `npm run typecheck` and `npm test` also check `packages/dsh-plugin`.
 - npm workspaces: `packages/shared` (schemas, handoff parser, blocker/cycle utilities), `packages/vault-store` (vault engine), `packages/dsh-plugin` (DSH plugin, migration, Pull orchestrator, tests).
-- Node.js 24 LTS is the CI-tested baseline.
+- Node.js 24 LTS is the CI-tested baseline on Windows, macOS, and Linux; Node 22 is additionally tested on Linux (ubuntu-latest) only. The root `package.json` requires Node >= 22.
 - Plugin internals: [packages/dsh-plugin/README.md](packages/dsh-plugin/README.md). Skills: [docs/skills.md](docs/skills.md) and [skills/README.md](skills/README.md).
 
 ## Security and privacy

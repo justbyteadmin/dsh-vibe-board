@@ -1,6 +1,6 @@
 # Installation
 
-This guide installs the Vibe Board plugin bundle into DeepSeek Harness (DSH), configures a dedicated local Obsidian vault, and opens the board in Obsidian. It is Windows-first: every command is PowerShell.
+This guide installs the Vibe Board plugin bundle into DeepSeek Harness (DSH), configures a dedicated local Obsidian vault, and opens the board in Obsidian. Every command is a shell-neutral git/npm/node command that works on Windows, macOS, and Linux.
 
 - Full settings reference (every key, environment variable, and default): [configuration.md](configuration.md)
 - Overview, usage, and limitations: [README.md](../README.md)
@@ -10,13 +10,13 @@ This guide installs the Vibe Board plugin bundle into DeepSeek Harness (DSH), co
 - **DeepSeek Harness (DSH)** with local bundle/plugin support.
 - **Obsidian with Bases** - Bases is a core Obsidian capability; the board's `.base` views open in Obsidian.
 - **Git** for cloning the repository.
-- **Node 24 LTS** + npm - the CI-tested baseline for `npm ci`, `npm run build`, `npm run typecheck`, and `npm test`.
+- **Node 24 LTS** + npm - the CI-tested baseline for `npm ci`, `npm run build`, `npm run typecheck`, and `npm test`, on Windows, macOS, and Linux. Node 22 is additionally tested on Linux (ubuntu-latest) only.
 
 ## 1. Clone and build
 
-Run every command from the clone root in PowerShell. This mirrors the sequence in the [root README](../README.md).
+Run every command from the clone root in your shell. This mirrors the sequence in the [root README](../README.md).
 
-```powershell
+```bash
 git clone https://github.com/justbyteadmin/dsh-vibe-board.git
 cd dsh-vibe-board
 npm ci
@@ -46,7 +46,7 @@ The vault is the Obsidian folder that stores all board content. Use a **dedicate
 
 - Its own local folder, used only for Vibe Board. The default `<home>/Vibeboard-DSH` (for example `C:/Users/your-name/Vibeboard-DSH`) is created on demand.
 - Never point it at another application's live vault, an existing personal Obsidian vault, or a network/cloud folder that another tool may touch.
-- Do not put runtime files inside the vault. Runtime state, locks, backups, and archives live in the DSH-local runtime directory, outside the vault - by default `%DSH_HOME%\vibeboard-obsidian` or `%USERPROFILE%\.dsh\vibeboard-obsidian`. [configuration.md](configuration.md) explains why.
+- Do not put runtime files inside the vault. Runtime state, locks, backups, and archives live in the DSH-local runtime directory, outside the vault - by default `<DSH home>/vibeboard-obsidian`, where `<DSH home>` is the trimmed `DSH_HOME` environment variable or `<home>/.dsh` when it is unset. [configuration.md](configuration.md) explains why.
 - If you point the plugin at an existing vault that already has content, be careful: the legacy migration refuses non-empty vaults, and the plugin owns its own folders inside the dedicated vault.
 
 ## 4. Configure the vault path
@@ -75,15 +75,15 @@ Setting `vaultPath` here pins the vault in configuration; `runtimeDir` and `lega
 
 ### Option B: environment variables
 
-Set the environment variables of the DSH process before starting DSH:
+Set the following environment variables for the DSH process before starting DSH (values are placeholders):
 
-```powershell
-$env:VIBEBOARD_VAULT_PATH = 'C:/Users/your-name/Documents/Vibeboard-DSH'
-$env:VIBEBOARD_RUNTIME_DIR = 'C:/Users/your-name/.dsh/vibeboard-obsidian'
-$env:VIBEBOARD_LEGACY_BOARD = 'C:/Users/your-name/.dsh/vibeboard/board.json'
+```text
+VIBEBOARD_VAULT_PATH=C:/Users/your-name/Documents/Vibeboard-DSH
+VIBEBOARD_RUNTIME_DIR=C:/Users/your-name/.dsh/vibeboard-obsidian
+VIBEBOARD_LEGACY_BOARD=C:/Users/your-name/.dsh/vibeboard/board.json
 ```
 
-Or set them as Windows user environment variables so every DSH launch sees them. The plugin reads `process.env` when the plugin is applied, so after changing environment variables, restart DSH and start a new session.
+Set them however your platform provides process environment variables (for example, your shell environment or user environment variables), so the DSH process sees them at launch. The plugin reads `process.env` when the plugin is applied, so after changing environment variables, restart DSH and start a new session.
 
 > **Note about `.env`:** [.env.example](../.env.example) is a template with the same placeholders, and `.env` is gitignored. The plugin does not read `.env` files - it reads the environment of the DSH process - so set real environment variables as shown above rather than relying on a `.env` loader.
 

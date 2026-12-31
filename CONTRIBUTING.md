@@ -2,11 +2,11 @@
 
 Thanks for your interest in improving Vibe Board. This page covers the development setup, repository conventions, the commit-message standard, and what may and may not appear in issues and pull requests. The canonical user guide is the [root README](README.md); the [docs/](docs/) folder holds the installation, configuration, architecture, Pull/verification, skills, and troubleshooting guides.
 
-## Development setup (Windows-first)
+## Development setup
 
-The CI-tested baseline is Node 24 LTS + npm, with Obsidian (Bases), Git, and DeepSeek Harness. Commands are PowerShell and run from the clone root:
+The CI-tested baseline is Node 24 LTS + npm on Windows, macOS, and Linux (Node 22 is additionally tested on Linux only), with Obsidian (Bases), Git, and DeepSeek Harness. Commands are shell-neutral and run from the clone root:
 
-```powershell
+```bash
 git clone https://github.com/justbyteadmin/dsh-vibe-board.git
 cd dsh-vibe-board
 npm ci
@@ -35,7 +35,7 @@ packages/dsh-plugin   @local/dsh-vibeboard-obsidian  DSH plugin: tools, sidebar,
 - The Zod schemas in `packages/shared` are the single source of truth for statuses, ticket/task shapes, and the `<TICKET_KEY>.T<N>` task-key rule; the vault note format lives in `packages/vault-store/src/markdown.ts`.
 - All vault reads and writes go through `@vibeboard/vault-store` (fs-safe I/O, lockfiles, backups, conflict copies). Keep it that way.
 - **Compatibility contracts - do not change casually:** the plugin ID and bundle registration (`@local/dsh-vibeboard-obsidian:board`), the ten `vibeboard_*` tool names, the vault schema, the one-time legacy migration, and the Pull behavior. These keep the handoff skill, Pull prompts, and migrated boards working.
-- Windows-first: test changes on Windows PowerShell where practical; other platforms are not tested.
+- Cross-platform: CI runs on ubuntu-latest, windows-latest, and macos-latest with Node 24 (plus Node 22 on ubuntu-latest only); keep changes shell-neutral and test on the platforms you can reach.
 
 ## Commit-message standard
 
