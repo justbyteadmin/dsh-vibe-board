@@ -1,0 +1,41 @@
+# Dependencies and build output
+node_modules/
+dist/
+packages/*/dist/
+coverage/
+*.tsbuildinfo
+
+# Logs and temporary files
+*.log
+.tmp-*/
+
+# Environment files and local config (keep .env.example templates committable)
+.env
+.env.*
+!.env.example
+mcp_config.json
+
+# Local vault / runtime data (real defaults live outside the repo:
+# vault at <home>/Vibeboard-DSH, runtime at <DSH_HOME>/vibeboard-obsidian)
+Vibeboard-DSH/
+.vibeboard/
+vault/
+vibeboard-runtime/
+
+# Raw screenshot captures (optimized screenshots live in docs/assets/screenshots/)
+docs/assets/screenshots/raw/
+raw-screenshots/
+screenshots-raw/
+
+# Local tooling output
+graphify-out/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+ehthumbs.db
+desktop.ini
+$RECYCLE.BIN/
+.Spotlight-V100/
+.Trashes/
+._*
