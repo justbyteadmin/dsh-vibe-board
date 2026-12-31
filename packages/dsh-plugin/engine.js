@@ -28,6 +28,11 @@ export function defaultLegacyBoardPath(env = process.env) {
   return path.join(resolveDshHome(env), 'vibeboard', 'board.json');
 }
 
+export function defaultVaultPath(env = process.env) {
+  const configured = typeof env.VIBEBOARD_VAULT_PATH === 'string' ? env.VIBEBOARD_VAULT_PATH.trim() : '';
+  return configured !== '' ? configured : path.join(homedir(), 'Vibeboard-DSH');
+}
+
 function titleCase(value) {
   const text = String(value ?? '');
   return text === '' ? text : text[0].toUpperCase() + text.slice(1);
@@ -236,7 +241,7 @@ function legacyProjectMatchesProject(legacyProject, project) {
 
 export class TicketboardEngine {
   constructor(options = {}) {
-    const vaultPath = typeof options.vaultPath === 'string' && options.vaultPath.trim() !== '' ? options.vaultPath.trim() : '<home>/Vibeboard-DSH';
+    const vaultPath = typeof options.vaultPath === 'string' && options.vaultPath.trim() !== '' ? options.vaultPath.trim() : defaultVaultPath(options.env);
     this.vaultPath = path.resolve(vaultPath);
     this.runtimeDir = path.resolve(options.runtimeDir || defaultRuntimeDir(options.env));
     this.runtimeFile = path.join(this.runtimeDir, 'runtime.json');
