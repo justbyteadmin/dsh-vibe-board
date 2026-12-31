@@ -11,7 +11,7 @@ Convert the current session's decisions and scope into tickets a fresh, context-
 
 **Ceiling: 150k tokens of estimated peak context per ticket. Target 110–140k.** One ticket is one fresh session, so its budget is the whole session: fixed overhead + every file it reads + every tool result + its own output.
 
-Current window: the local route `qwen4-35b-a3b-ud-q4_k_xl` (polystrata) serves 196,608 tokens (192k), but the model row reserves 32,768 of them for the reply. That leaves a 163,840-token prompt ceiling. The context-handoff rollover fires at 82% (161,219), and DSH compaction triggers at 163,840 (83%). **150k is the practical ceiling** — a ticket at or under it finishes without either firing mid-work: 25k fixed + 85k files + 10k verify + 30k headroom. Compacted sessions lose the file list and the invariants mid-work, which is the failure this budget exists to prevent.
+Why 150k: DSH fires context-handoff rollover and compaction as a session approaches the model's context window, at model-dependent thresholds. **150k is the practical ceiling** — a ticket at or under it finishes without either firing mid-work on any typical model and preset: 25k fixed + 85k files + 10k verify + 30k headroom. Compacted sessions lose the file list and the invariants mid-work, which is the failure this budget exists to prevent.
 
 Estimate it; do not guess:
 
@@ -25,7 +25,7 @@ That leaves roughly **85k of file reading** inside a 150k ticket. If the estimat
 
 The `Tasks:` list is the execution seam: each task should be finishable in a handful of turns on its own, because a fresh session can be started from one task's spec instead of the whole ticket when the ticket runs large.
 
-Two extra rules for a local 192k model:
+Two extra rules for keeping tickets inside budget:
 
 - **Anchor every file over ~140 KB.** `Files: src/big.ts:120-260 (Symbol)` is a budget instruction, not decoration. A ticket that says "read the file" where the file alone costs 40k is already over budget.
 - **Put cross-ticket knowledge in `Contracts:`, not in prose.** The next session starts from its spec only. Anything it must know from this conversation belongs in the sprint goal, the ticket's `Contracts:`, or an upstream handoff delta — otherwise it re-reads the same files and pays twice.
@@ -87,7 +87,7 @@ Guard: [1-line regression invariant]
 
 ## Writing to the Board
 
-**Backend:** this build is the Obsidian edition. Board state is a dedicated local Obsidian vault (config `vaultPath`; default `<home>/Vibeboard-DSH`); active Pull/runtime state is `%DSH_HOME%\vibeboard-obsidian\runtime.json`. `%DSH_HOME%\vibeboard\board.json` is only a legacy migration source. Write through the `vibeboard_*` tools, not by hand-editing vault notes. Valid Obsidian edits (checkbox, status, title, priority) are picked up by a ~2 s watcher; a task ticked in Obsidian is logged as a human completion and needs no handoff delta.
+**Backend:** this build is the Obsidian edition. Board state is a dedicated local Obsidian vault (config `vaultPath`, resolved from plugin settings, then the `VIBEBOARD_VAULT_PATH` environment variable, then `<home>/Vibeboard-DSH`); active Pull/runtime state is `%DSH_HOME%\vibeboard-obsidian\runtime.json`. `%DSH_HOME%\vibeboard\board.json` is only a legacy migration source. Write through the `vibeboard_*` tools, not by hand-editing vault notes. Valid Obsidian edits (checkbox, status, title, priority) are picked up by a ~2 s watcher; a task ticked in Obsidian is logged as a human completion and needs no handoff delta.
 
 `vibeboard_import` takes `markdown` (required) plus optional `project`, `projectName`, `repoPath`, `sprintName`, `sprintGoal`, and `targetStatus` (`backlog | ready | in_progress`; default `ready`).
 
