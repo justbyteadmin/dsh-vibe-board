@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { TicketboardEngine, validateHandoffDelta, checkHandoffDeltaSubstance } from '../engine.js';
+import { TicketboardEngine, defaultVaultPath, validateHandoffDelta, checkHandoffDeltaSubstance } from '../engine.js';
 import { computeFactoryMetrics } from '../metrics.js';
 import { TicketLogKindSchema } from '@vibeboard/shared';
 
@@ -624,6 +624,42 @@ try {
   assert.equal(vfNoDeltaTask.verifyVerdict, undefined);
   assert.equal(vfNoDeltaTask.verifyEvidence, undefined);
   assert.equal(vfNoDelta.verifyLogs.length, 0, 'a rejected no-delta verdict writes no Verify log');
+  // --- vault path resolution (VIBEBOAR-2.T5): env override, home-relative
+  // fallback, and no hardcoded personal-drive default in runtime code ---
+  const homeVault = path.join(os.homedir(), 'Vibeboard-DSH');
+  // (a) env override: VIBEBOARD_VAULT_PATH wins and is trimmed; empty,
+  // whitespace-only, and non-string values fall back to the home default
+  assert.equal(defaultVaultPath({ VIBEBOARD_VAULT_PATH: 'C:/demo/env-vault' }), 'C:/demo/env-vault');
+  assert.equal(defaultVaultPath({ VIBEBOARD_VAULT_PATH: '  C:/demo/env-vault  ' }), 'C:/demo/env-vault');
+  for (const blankEnv of [{}, { VIBEBOARD_VAULT_PATH: '' }, { VIBEBOARD_VAULT_PATH: '   ' }, { VIBEBOARD_VAULT_PATH: 42 }, { VIBEBOARD_VAULT_PATH: null }]) {
+    assert.equal(defaultVaultPath(blankEnv), homeVault);
+  }
+  // the constructor honours the env fallback, and an explicit vaultPath still wins
+  const envVault = path.join(tmp, 'env-vault');
+  const envEngine = new TicketboardEngine({ env: { VIBEBOARD_VAULT_PATH: envVault }, runtimeDir: path.join(tmp, 'state-env'), legacyBoardPath: path.join(tmp, 'missing-env-board.json') });
+  assert.equal(envEngine.vaultPath, path.resolve(envVault));
+  const explicitEngine = new TicketboardEngine({ vaultPath, env: { VIBEBOARD_VAULT_PATH: envVault }, runtimeDir: path.join(tmp, 'state-explicit'), legacyBoardPath: path.join(tmp, 'missing-explicit-board.json') });
+  assert.equal(explicitEngine.vaultPath, path.resolve(vaultPath));
+  // (b) home-relative fallback: absolute, ends with Vibeboard-DSH, never on D:
+  assert.ok(path.isAbsolute(homeVault));
+  assert.ok(homeVault.endsWith('Vibeboard-DSH'));
+  assert.doesNotMatch(homeVault, /^[A-Za-z]:[\\/]/);
+  // (c) no D:/ default: neither the empty-env nor the blank-env result points
+  // at a hardcoded personal drive
+  for (const value of [defaultVaultPath({}), defaultVaultPath({ VIBEBOARD_VAULT_PATH: '   ' })]) {
+    assert.doesNotMatch(value, /^[A-Za-z]:[\\/]/);
+    assert.notEqual(value, '<home>/Vibeboard-DSH');
+  }
+  // static guard: runtime code and the bundle patch carry no hardcoded personal
+  // paths, and the patch sets no vaultPath of its own
+  const personalPathPattern = /[A-Za-z]:[\\/]|[A-Za-z]:[\\/]|[A-Za-z]:[\\/]|[A-Za-z]:[\\/]/i;
+  for (const file of ['engine.js', 'index.js', 'migration.js', 'views.js', 'client.js', 'metrics.js', 'cordis.patch.yml']) {
+    const text = await fs.readFile(new URL('../' + file, import.meta.url), 'utf8');
+    assert.doesNotMatch(text, personalPathPattern, file + ' carries a hardcoded personal path');
+  }
+  const patchText = await fs.readFile(new URL('../cordis.patch.yml', import.meta.url), 'utf8');
+  assert.doesNotMatch(patchText, /vaultPath\s*:/, 'cordis.patch.yml must not set vaultPath');
+
   console.log('ENGINE OK');
 } finally {
   await fs.rm(tmp, { recursive: true, force: true });
