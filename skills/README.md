@@ -7,30 +7,28 @@ Two bundled skills that drive the planning workflow around the Ticketboard plugi
 
 Both are workflow dependencies, not plugin requirements: the plugin loads and its `vibeboard_*` tools work without them. `docs/skills.md` covers the skills in depth.
 
-## Install (PowerShell)
+## Install
 
-Copy each skill folder into your DSH skills directory (`%USERPROFILE%\.dsh\skills`). From a clone of this repository, in PowerShell:
+From a clone of this repository, run the bundled installer (Node/npm only — no shell-specific syntax):
 
-```powershell
-$repo = (Get-Location).Path
-$skills = Join-Path $env:USERPROFILE ".dsh\skills"
-
-New-Item -ItemType Directory -Force -Path $skills | Out-Null
-
-foreach ($skill in "grill-me", "handoff") {
-    New-Item -ItemType Directory -Force -Path (Join-Path $skills $skill) | Out-Null
-    Copy-Item -Recurse -Force -Path (Join-Path $repo "skills\$skill\*") -Destination (Join-Path $skills $skill)
-}
+```sh
+npm run install:skills
 ```
 
-The commands are idempotent — re-running overwrites the previous copies — and only touch `%USERPROFILE%\.dsh\skills`. Confirm each folder landed:
+It copies both skill folders (`grill-me` and `handoff`) into your DSH skills directory:
 
-```powershell
-Get-ChildItem (Join-Path $env:USERPROFILE ".dsh\skills\grill-me"),
-              (Join-Path $env:USERPROFILE ".dsh\skills\handoff")
+- `<DSH home>/skills` when a non-empty `DSH_HOME` environment variable is set,
+- otherwise `<home>/.dsh/skills`.
+
+The install is idempotent — re-running overwrites the previous copies — and only touches the skills directory.
+
+Confirm both skills landed with this cross-platform Node check (the same command works on Windows, macOS, and Linux; it uses `DSH_HOME` when set, otherwise `~/.dsh/skills`):
+
+```sh
+node --input-type=module -e "import { existsSync } from 'node:fs'; import { homedir } from 'node:os'; import { join } from 'node:path'; const raw = process.env.DSH_HOME?.trim(); const root = raw ? join(raw, 'skills') : join(homedir(), '.dsh', 'skills'); const missing = ['grill-me', 'handoff'].filter((n) => !existsSync(join(root, n, 'SKILL.md'))); if (missing.length !== 0) { console.error('missing SKILL.md for: ' + missing.join(', ')); process.exit(1); } console.log('both SKILL.md files present under ' + root)"
 ```
 
-Each should list a `SKILL.md`.
+It prints the directory it checked and exits nonzero if either `SKILL.md` is missing.
 
 ## Check in a new session
 
@@ -39,7 +37,7 @@ DSH loads skills at session start, so an already-running session will not see th
 1. Start a **new** DSH session (a fresh session, not a continuation of the current one).
 2. Confirm both skills are offered: type `/` in the composer and look for `/grill-me` and `/handoff`, or ask the new session to list its available skills and check that `grill-me` and `handoff` appear.
 
-If either is missing, re-run the install block and start another new session.
+If either is missing, re-run `npm run install:skills` and start another new session.
 
 ## Flow: /grill-me then /handoff
 

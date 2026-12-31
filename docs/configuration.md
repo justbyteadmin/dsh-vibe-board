@@ -33,7 +33,7 @@ The DSH home resolves as:
 
 Defaults derived from it:
 
-- Runtime directory: `<DSH home>/vibeboard-obsidian` - `%DSH_HOME%\vibeboard-obsidian`, or `%USERPROFILE%\.dsh\vibeboard-obsidian` when `DSH_HOME` is unset.
+- Runtime directory: `<DSH home>/vibeboard-obsidian`.
 - Legacy board: `<DSH home>/vibeboard/board.json`.
 
 The vault default `<home>/Vibeboard-DSH` does not depend on `DSH_HOME`.
@@ -54,20 +54,32 @@ The template in [examples/vibeboard.config.example.yml](../examples/vibeboard.co
 
 The shipped [packages/dsh-plugin/cordis.patch.yml](../packages/dsh-plugin/cordis.patch.yml) registers the bundle without a pinned `vaultPath`, so the vault path comes from your configuration, your environment, or the default.
 
-## Example: environment variables (PowerShell)
+## Example: environment variables
 
-For the current session, before starting DSH:
+For the current session, before starting DSH (POSIX shells such as bash, zsh, or sh):
 
-```powershell
-$env:VIBEBOARD_VAULT_PATH = 'C:/Users/your-name/Documents/Vibeboard-DSH'
-$env:VIBEBOARD_RUNTIME_DIR = 'C:/Users/your-name/.dsh/vibeboard-obsidian'
-$env:VIBEBOARD_LEGACY_BOARD = 'C:/Users/your-name/.dsh/vibeboard/board.json'
+```sh
+export VIBEBOARD_VAULT_PATH="$HOME/Vibeboard-DSH"
+export VIBEBOARD_RUNTIME_DIR="$HOME/.dsh/vibeboard-obsidian"
+export VIBEBOARD_LEGACY_BOARD="$HOME/.dsh/vibeboard/board.json"
 ```
 
-Or persist them as Windows user environment variables so every DSH launch sees them:
+To persist them, append the same export lines to your shell profile (`~/.bashrc`, `~/.zshrc`, or the equivalent for your shell) so every new shell session sees them.
+
+### Optional Windows PowerShell example
+
+PowerShell is optional; nothing in the setup requires it. To set the same three variables for the current PowerShell session:
 
 ```powershell
-[Environment]::SetEnvironmentVariable('VIBEBOARD_VAULT_PATH', 'C:/Users/your-name/Documents/Vibeboard-DSH', 'User')
+$env:VIBEBOARD_VAULT_PATH = "$HOME/Vibeboard-DSH"
+$env:VIBEBOARD_RUNTIME_DIR = "$HOME/.dsh/vibeboard-obsidian"
+$env:VIBEBOARD_LEGACY_BOARD = "$HOME/.dsh/vibeboard/board.json"
+```
+
+Optional: persist as Windows user environment variables so every DSH launch sees them (repeat once per variable):
+
+```powershell
+[Environment]::SetEnvironmentVariable('VIBEBOARD_VAULT_PATH', "$HOME/Vibeboard-DSH", 'User')
 ```
 
 > **Note about `.env`:** [.env.example](../.env.example) is a template with the same placeholder values, and `.env` is gitignored. The plugin does not read `.env` files; it reads the environment of the DSH process. Set real environment variables instead of relying on a `.env` loader.
@@ -91,7 +103,7 @@ The vault is user-facing Obsidian content: it is meant to be opened, edited in O
 
 ## What lives in the runtime directory
 
-The runtime directory (default `%DSH_HOME%\vibeboard-obsidian` or `%USERPROFILE%\.dsh\vibeboard-obsidian`) holds:
+The runtime directory (default `<DSH home>/vibeboard-obsidian`) holds:
 
 - `runtime.json` - the active Pull state and session pointers.
 - Lockfiles - transient locks that coordinate writes.
