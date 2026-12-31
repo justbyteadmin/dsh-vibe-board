@@ -8,15 +8,15 @@ These are real captures of the DeepSeek Harness **Ticketboard** plugin UI, taken
 
 [![Ticket board overview](./ticket-board.png)](./ticket-board.png)
 
-*ticket-board.png* — 1570&times;525 PNG, ~58 KB. The Ticket board with the **Atlas Notes** demo project and the **Launch Checklist** sprint. The left sidebar shows only generic entries (*New Session*, *Plugins*, *Ticket board*, *Automation tasks*, *More*, *Default workspace*); the main pane shows the sprint toolbar, the status filter chips (All 4, Backlog 0, Ready 3, In progress 1, In review 0, Done 0), and the four tickets AN-1&hellip;AN-4 with their statuses, the *Claimed: demo-agent* label on AN-1, and the *Blocked (1)* badge on AN-3.
+*ticket-board.png* — 1570&times;534 PNG, ~60 KB. The Ticket board with the **Atlas Notes** demo project (**Project** dropdown set to `AN — Atlas Notes`) and the **Launch Checklist** sprint. The left sidebar shows only generic entries (*New Session*, *Plugins*, *Ticket board*, *Automation tasks*, *More*, *Default workspace*); the main pane shows the **New project**, **Rename project**, and **Delete project** buttons, the sprint toolbar, the status filter chips (All 4, Backlog 0, Ready 3, In progress 1, In review 0, Done 0), and the four tickets AN-1&hellip;AN-4 with their statuses, the *Claimed: demo-agent* label on AN-1, and the *Blocked (1)* badge on AN-3.
 
-ALT text: "Ticketboard UI listing the four Atlas Notes demo tickets: AN-1 In progress and claimed by demo-agent, AN-2 Ready, AN-3 Blocked by AN-2, AN-4 Ready, under the Launch Checklist sprint."
+ALT text: "Ticketboard UI with the Project dropdown set to AN — Atlas Notes, New project and Rename project buttons, and the four Atlas Notes demo tickets: AN-1 In progress and claimed by demo-agent, AN-2 Ready, AN-3 Blocked by AN-2, AN-4 Ready, under the Launch Checklist sprint."
 
 ### Ticket detail
 
 [![Ticket detail with blocked ticket expanded](./ticket-detail.png)](./ticket-detail.png)
 
-*ticket-detail.png* — 1570&times;840 PNG, ~78 KB. The same board with **AN-3** expanded, demonstrating the per-ticket controls (*Status*, *Claim*, *Copy ticket spec*, *Pull ticket*), the task list with a task marked *Blocked by AN-2*, the *BLOCKED BY* section, and the ticket's invariants table (Files, Contracts, Verify, Guard).
+*ticket-detail.png* — 1570&times;870 PNG, ~80 KB. The same board (including the Project dropdown and project controls) with **AN-3** expanded, demonstrating the per-ticket controls (*Status*, *Claim*, *Copy ticket spec*, *Pull ticket*), the task list with a task marked *Blocked by AN-2*, the *BLOCKED BY* section, and the ticket's invariants table (Files, Contracts, Verify, Guard).
 
 ALT text: "Ticketboard UI with ticket AN-3 expanded, showing its Status selector and Claim, Copy ticket spec, and Pull ticket buttons, a task blocked by AN-2, the BLOCKED BY AN-2 section, and the ticket invariants table."
 
