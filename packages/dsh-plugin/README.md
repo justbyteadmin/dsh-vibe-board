@@ -4,7 +4,7 @@
 
 ## Package
 
-- Package name: `@local/dsh-vibeboard-obsidian` (version `0.2.0`, private, MIT).
+- Package name: `@local/dsh-vibeboard-obsidian` (version `0.1.0`, private, MIT).
 - Bundle registration: [`cordis.patch.yml`](cordis.patch.yml) inserts `@local/dsh-vibeboard-obsidian:board` with no pinned config, so the vault path comes from configuration, environment, or the default.
 - Compatibility contracts (keep unchanged): the plugin ID, the ten `vibeboard_*` tool names below, the vault schema, the one-time legacy migration, and the Pull behavior.
 - Dependencies: the `@vibeboard/shared` and `@vibeboard/vault-store` workspace packages only.

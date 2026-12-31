@@ -1,6 +1,6 @@
 {
   "name": "@local/dsh-vibeboard-obsidian",
-  "version": "0.2.0",
+  "version": "0.1.0",
   "private": true,
   "license": "MIT",
   "description": "Local Obsidian-backed Ticketboard for DeepSeek Harness with fresh-session Pull orchestration.",
