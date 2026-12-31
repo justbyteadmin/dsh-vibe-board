@@ -51,9 +51,9 @@ Every value in the screenshots comes from a disposable demo vault seeded with fi
 
 ## Regeneration
 
-The capture tooling lives outside this repository, under `%TEMP%/vibeboard-public-demo`, and is not committed. To regenerate:
+The capture tooling lives outside this repository, in a `vibeboard-public-demo` folder under the OS temp directory, and is not committed. To regenerate:
 
-1. **Seed the demo vault.** Run the seeder script (description: `seed-demo-vault.mjs`), which uses the repo's built engine/store (`packages/dsh-plugin/engine.js` on top of `@vibeboard/vault-store`) to write the fictional Atlas Notes / Launch Checklist vault above into `%TEMP%/vibeboard-public-demo/vault`, pinned away from the live vault and live DSH profile.
+1. **Seed the demo vault.** Run the seeder script (description: `seed-demo-vault.mjs`), which uses the repo's built engine/store (`packages/dsh-plugin/engine.js` on top of `@vibeboard/vault-store`) to write the fictional Atlas Notes / Launch Checklist vault above into the `vibeboard-public-demo/vault` folder under the OS temp directory, pinned away from the live vault and live DSH profile.
 2. **Launch an isolated DSH instance.** Start DSH with a throwaway profile/home and the built plugin configured to point only at the demo vault (never the live vault or live profile).
 3. **Capture page-only.** Using a headless Chromium/Edge over CDP (script: `capture-shots.mjs`), open the Ticket board, hide the vault-path footer, expand AN-3 for the detail shot, and capture the page at 1x and 2x.
 4. **Crop, review, optimize.** Crop to the UI (removing empty margins and any chrome), review each image visually and with OCR/vision, scan bytes/metadata for forbidden strings, and save optimized 8-bit PNGs into `docs/assets/screenshots/`.

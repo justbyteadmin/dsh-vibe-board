@@ -44,8 +44,8 @@ if (missing.length > 0) {
   );
   // Set the exit code and exit naturally instead of calling process.exit(1):
   // stderr writes to a pipe are asynchronous, and process.exit() can truncate
-  // the message before the invoking shell (PowerShell, cmd, bash, zsh) has
-  // captured it. The exit code stays 1 either way.
+  // the message before the invoking shell has captured it. The exit code
+  // stays 1 either way.
   process.exitCode = 1;
 } else {
   for (const name of SKILL_NAMES) {

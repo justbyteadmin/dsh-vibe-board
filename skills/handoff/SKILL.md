@@ -16,7 +16,7 @@ Why 150k: DSH fires context-handoff rollover and compaction as a session approac
 Estimate it; do not guess:
 
 1. **Fixed overhead — 25k.** Persona, tool catalog, skills catalog, time context. Measure it once per preset: start a fresh session and read the first turn's input token count (the turn-eta readout shows it).
-2. **Read set — sum the real paths in `Files:`.** Strip `(Symbol)` and `:start-end`, then total the bytes and divide by 3.5 for source code (~3.5 bytes/token; prose is nearer 4). `Get-ChildItem <paths> | Measure-Object Length -Sum` on Windows, `wc -c` elsewhere.
+2. **Read set — sum the real paths in `Files:`.** Strip `(Symbol)` and `:start-end`, then total the bytes and divide by 3.5 for source code (~3.5 bytes/token; prose is nearer 4). Sum sizes with a shell-native tool (`wc -c` on POSIX shells, or the equivalent on Windows).
 3. **Ranged reads are the budget lever.** A whole-file read of 100 KB costs ~29k tokens; the same file read as the 80 lines under the anchor costs ~1k. Add 2k per anchored range, 2k per extra file you must open to follow a symbol.
 4. **Tool output — 10k.** One narrow `Verify:` command plus its failure output. A full suite, a build log, or an unfiltered tree listing adds 5–20k on its own.
 5. **Headroom — 30k.** The model's own reasoning and diffs, plus one retry.
