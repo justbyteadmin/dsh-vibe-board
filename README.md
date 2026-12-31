@@ -94,7 +94,7 @@ The build must have run first. Then add this repository's `packages/dsh-plugin` 
 - In DSH, open **Plugins -> Add plugin** and pick the absolute path to `packages/dsh-plugin` inside your clone.
 - Or, from a fresh DSH session, ask the agent to run `plugin_manager` `install_bundle` on that path.
 
-The bundle registers as `@local/dsh-vibeboard-obsidian:board` with no vault config pinned. After it loads, open **Ticket board** in the sidebar.
+The bundle registers as `@local/dsh-vibeboard-obsidian:board` with no vault config pinned. Installing adds it but leaves it **Off**: click **Enable now** in the Installed dialog (or open the **Ticket board** row under **Installed** and click **Enable**) and wait until it shows **Running**. Then reload DSH or start a new session and open **Ticket board** in the sidebar.
 
 ### 3. Configure the vault
 
@@ -172,7 +172,7 @@ Both captures come from an isolated demo DSH instance and show only fictional de
 - **Skills are optional**: the plugin loads and all `vibeboard_*` tools work without `grill-me` or `handoff` installed.
 - **Migration is one-time** and refuses a non-empty vault; the old `board.json` is only a migration source and rollback backup.
 - Only the two screenshots above ship with this snapshot; the Obsidian Bases view capture is not included.
-- If the Ticket board does not appear after adding the bundle: make sure `npm run build` ran, then start a new DSH session. Plugin configuration, migration, and Pull semantics are documented in [packages/dsh-plugin/README.md](packages/dsh-plugin/README.md).
+- If the Ticket board does not appear after adding the bundle: make sure `npm run build` ran, that the plugin is enabled (it stays **Off** until you click **Enable now** or the row's **Enable**), then start a new DSH session. Plugin configuration, migration, and Pull semantics are documented in [packages/dsh-plugin/README.md](packages/dsh-plugin/README.md).
 
 ## Development
 

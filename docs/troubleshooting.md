@@ -13,7 +13,7 @@ Practical diagnosis for the documented workflow. Setup steps: [installation.md](
 Work through these in order:
 
 1. **Build first.** The bundle must be built before DSH can load it: run `npm run build` (then `npm run typecheck` and `npm test`) from the clone root.
-2. **Add the bundle.** In DSH, open **Plugins -> Add plugin** and pick the absolute path to this repository's `packages/dsh-plugin` directory. Or, from a fresh DSH session, ask the agent to run `plugin_manager` `install_bundle` on that path. Details: [installation.md](installation.md).
+2. **Add the bundle.** In DSH, open **Plugins -> Add plugin** and pick the absolute path to this repository's `packages/dsh-plugin` directory. Or, from a fresh DSH session, ask the agent to run `plugin_manager` `install_bundle` on that path. Installing leaves the plugin **Off**: click **Enable now** in the Installed dialog, or the **Enable** button on the **Ticket board** row, and wait for **Running**. Details: [installation.md](installation.md).
 3. **Start a new session.** A session opened before the install does not see the bundle. Restart DSH (or start a fresh session) after adding the bundle or changing configuration/environment variables.
 4. **Check the vault configuration.** The bundle registers as `@local/dsh-vibeboard-obsidian:board` with no pinned `vaultPath`, so the vault path comes from your configuration, environment, or the default (next section). A wrong or unusable vault path does not stop the plugin from loading, but the board will not work as expected.
 5. **Open the Ticket board panel** in the DSH sidebar. If the panel still does not appear, re-check steps 1-3 and confirm the plugin row is enabled in DSH's plugin list.

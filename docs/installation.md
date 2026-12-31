@@ -36,6 +36,8 @@ Then add this repository's `packages/dsh-plugin` directory by absolute path, eit
 
 The bundle registers as `@local/dsh-vibeboard-obsidian:board` and ships without a pinned `vaultPath`, so the vault path comes from your configuration or environment (step 3).
 
+Installing adds the bundle but leaves it **Off**: click **Enable now** in the Installed dialog, or open the **Ticket board** row under **Installed** and click **Enable**, and wait until the plugin shows **Running**.
+
 After the bundle is added, start a **new** DSH session: a session opened before the install does not see the bundle.
 
 ## 3. Choose a dedicated local vault
