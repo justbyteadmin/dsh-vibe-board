@@ -166,11 +166,11 @@ If an old JSON board exists and the vault is empty, the first-run panel offers *
 
 ## Screenshots
 
-Both captures come from an isolated demo DSH instance and show only fictional demo data (the Atlas Notes project, Launch Checklist sprint, tickets AN-1 to AN-4). Details and privacy notes live in the [screenshot gallery README](docs/assets/screenshots/README.md).
+Both captures come from an isolated demo DSH instance backed by a disposable, path-redacted copy of this repository's own DSHVIBEB board (the dsh-vibe-board project, Cross-Platform Migration sprint, tickets DSHVIBEB-1 to DSHVIBEB-4). Details and privacy notes live in the [screenshot gallery README](docs/assets/screenshots/README.md).
 
-![Ticketboard UI with the Project dropdown set to AN — Atlas Notes, New project and Rename project buttons, and the four Atlas Notes demo tickets: AN-1 In progress and claimed by demo-agent, AN-2 Ready, AN-3 Blocked by AN-2, AN-4 Ready, under the Launch Checklist sprint](docs/assets/screenshots/ticket-board.png)
+![Ticketboard UI with the Project dropdown set to DSHVIBEB — dsh-vibe-board, New project and Rename project buttons, Show completed sprints checked, All 4 and Done 4 chips, and four completed DSHVIBEB tickets under the Cross-Platform Migration sprint](docs/assets/screenshots/ticket-board.png)
 
-![Ticketboard UI with ticket AN-3 expanded, showing its Status selector and Claim, Copy ticket spec, and Pull ticket buttons, a task blocked by AN-2, the BLOCKED BY AN-2 section, and the ticket invariants table](docs/assets/screenshots/ticket-detail.png)
+![Ticketboard UI with ticket DSHVIBEB-1 expanded, showing its Done status, Release and Copy ticket spec buttons, three completed tasks, and the ticket invariants table (Files, Context, Precheck, Contracts, Verify, Guard)](docs/assets/screenshots/ticket-detail.png)
 
 > The Obsidian Bases view capture is not included in this snapshot; only the two screenshots above ship with the repository.
 
