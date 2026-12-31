@@ -1,6 +1,5 @@
 import { randomUUID } from 'node:crypto';
 import { promises as fs } from 'node:fs';
-import * as os from 'node:os';
 import * as path from 'node:path';
 import {
   computeTicketBlockerDetails,
@@ -31,7 +30,7 @@ import {
 } from '@vibeboard/shared';
 import { z } from 'zod';
 import { BOARD_BASE_FILENAME, BOARD_OVERVIEW_BASE_FILENAME, renderProjectBoardBase, renderVaultOverviewBase } from './bases.js';
-import { checkVaultHealth, findConflictFiles, withVaultLock, writeFileDirectWithRetry, type LockOptions, type VaultHealth } from './fs_safe.js';
+import { checkVaultHealth, defaultStateDir, findConflictFiles, withVaultLock, writeFileDirectWithRetry, type LockOptions, type VaultHealth } from './fs_safe.js';
 import { serializeProjectNote, serializeSprintNote, serializeTicketNote, type ProjectNoteData, type SprintNoteData } from './markdown.js';
 import { attachmentsDir, listProjectHandles, projectNotePath, readProjectBundle, removeVaultNote, removeVaultTree, sprintNotePath, ticketNotePath, writeVaultNote, type ProjectBundle, type ProjectHandle, type TicketEntry } from './note_io.js';
 import { BLOCKED_RESTRICTED_STATUSES, BOARD_LOG_LIMIT, MAX_ATTACHMENT_BYTES, VaultStoreError, hydrateBlockerMeta, missingDefinitionOfReadyFields, normalizeTicketStatus, normalizeTitleKey, parseTaskNumber, parseTicketNumber, slugifyProjectName, toBlockerInputs, toProjectShape, toSprintShape, type VaultContext } from './store_util.js';
@@ -399,11 +398,7 @@ export class ObsidianVaultStore {
 
   constructor(options: VaultStoreOptions) {
     this.vaultPath = path.resolve(options.vaultPath);
-    const localAppData = process.env.LOCALAPPDATA;
-    const defaultState = localAppData && localAppData.trim().length > 0
-      ? path.join(localAppData, 'vibeboard')
-      : path.join(os.tmpdir(), 'vibeboard');
-    this.stateDir = options.stateDir ? path.resolve(options.stateDir) : defaultState;
+    this.stateDir = path.resolve(options.stateDir ?? defaultStateDir(''));
     this.locksDir = path.join(this.stateDir, 'locks');
     this.backupsDir = path.join(this.stateDir, 'backups');
     this.clock = options.now ?? (() => new Date().toISOString());
