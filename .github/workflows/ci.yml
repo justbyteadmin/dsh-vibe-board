@@ -24,3 +24,9 @@ jobs:
       - run: npm run build
       - run: npm run typecheck
       - run: npm test
+      - name: install:skills smoke
+        env:
+          DSH_HOME: ${{ runner.temp }}/dsh-ci
+        run: |
+          npm run install:skills
+          node --input-type=module -e "import { existsSync } from 'node:fs'; import { join } from 'node:path'; const home = process.env.DSH_HOME; const names = ['grill-me', 'handoff']; const missing = names.filter((n) => !existsSync(join(home, 'skills', n, 'SKILL.md'))); if (missing.length > 0) { console.error('install:skills smoke: missing SKILL.md for: ' + missing.join(', ')); process.exit(1); } console.log('install:skills smoke: both SKILL.md files present under ' + home)"
