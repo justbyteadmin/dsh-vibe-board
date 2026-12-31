@@ -39,6 +39,16 @@ function pick(...values) {
   return '';
 }
 
+/**
+ * DSHVIBEB-2.T3: portable key for Pull workspace path matching. Backslashes
+ * become forward slashes, trailing slashes are stripped, and the result is
+ * lowercased only on win32, where Windows path comparison is case-insensitive.
+ */
+export function pathKey(value, platform = process.platform) {
+  const normalized = String(value ?? '').replace(/\\/g, '/').replace(/\/+$/, '');
+  return platform === 'win32' ? normalized.toLowerCase() : normalized;
+}
+
 export function apply(ctx, config) {
   const settings = config !== null && typeof config === 'object' ? config : {};
   const env = process.env;
@@ -100,10 +110,6 @@ export function apply(ctx, config) {
   function verifyTitle(taskRef) {
     const raw = 'Verify ' + taskRef;
     return raw.length > 120 ? raw.slice(0, 119) + '…' : raw;
-  }
-
-  function pathKey(value) {
-    return String(value ?? '').replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase();
   }
 
   async function pullOptions(projectRef) {
