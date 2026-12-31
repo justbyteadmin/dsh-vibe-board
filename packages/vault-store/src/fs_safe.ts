@@ -33,7 +33,11 @@ export interface LockPayload {
 }
 
 export interface LockOptions {
-  /** Directory holding lock files. Defaults to %LOCALAPPDATA%\\vibeboard\\locks. */
+  /**
+   * Directory holding lock files. Defaults to %LOCALAPPDATA%\\vibeboard\\locks
+   * on Windows when LOCALAPPDATA is set, and <home>/.vibeboard/locks everywhere
+   * else (including Windows without LOCALAPPDATA). Never resolves to a temp dir.
+   */
   stateDir?: string;
   /** How long to wait for an existing lock before giving up. */
   timeoutMs?: number;
@@ -79,13 +83,24 @@ export function hashVaultPath(vaultPath: string): string {
 /**
  * Resolves the external state directory that must live OUTSIDE the vault
  * (Google Drive would otherwise sync lockfiles and backups).
+ *
+ * The base is %LOCALAPPDATA%/vibeboard on Windows when LOCALAPPDATA is a
+ * non-empty string, and <home>/.vibeboard everywhere else (including Windows
+ * without LOCALAPPDATA). It never resolves under os.tmpdir(). `env`,
+ * `platform`, and `home` are injectable for testing; `sub` appends a state
+ * subdir such as 'locks' or 'backups', and an empty `sub` returns the base.
  */
-export function defaultStateDir(sub = 'locks'): string {
-  const localAppData = process.env.LOCALAPPDATA;
+export function defaultStateDir(
+  sub = 'locks',
+  env: NodeJS.ProcessEnv = process.env,
+  platform: string = process.platform,
+  home: string = os.homedir(),
+): string {
+  const localAppData = platform === 'win32' ? env.LOCALAPPDATA : undefined;
   const base = localAppData && localAppData.trim().length > 0
     ? path.join(localAppData, 'vibeboard')
-    : path.join(os.tmpdir(), 'vibeboard');
-  return path.join(base, sub);
+    : path.join(home, '.vibeboard');
+  return sub === '' ? base : path.join(base, sub);
 }
 
 export function lockFilePath(vaultPath: string, options: LockOptions = {}): string {
