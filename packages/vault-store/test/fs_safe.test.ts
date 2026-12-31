@@ -7,6 +7,7 @@ import {
   acquireVaultLock,
   backupFileBeforeWrite,
   checkVaultHealth,
+  defaultStateDir,
   findConflictFiles,
   isConflictCopyName,
   isLockStale,
@@ -189,5 +190,63 @@ describe('vault health probe', () => {
     expect(health.conflictCount).toBe(1);
     expect(health.conflicts).toEqual(['Ticket (1).md']);
     expect(health.warnings.some((w) => w.includes('conflict'))).toBe(true);
+  });
+});
+
+describe('defaultStateDir', () => {
+  const localAppData = 'C:\\Users\\tester\\AppData\\Local';
+  const windowsHome = 'C:\\Users\\tester';
+
+  it('uses %LOCALAPPDATA%/vibeboard on win32 when LOCALAPPDATA is set', () => {
+    const env = { LOCALAPPDATA: localAppData };
+    expect(defaultStateDir('locks', env, 'win32', windowsHome)).toBe(path.join(localAppData, 'vibeboard', 'locks'));
+    expect(defaultStateDir('backups', env, 'win32', windowsHome)).toBe(path.join(localAppData, 'vibeboard', 'backups'));
+    expect(defaultStateDir('', env, 'win32', windowsHome)).toBe(path.join(localAppData, 'vibeboard'));
+    // The home directory must not be consulted while LOCALAPPDATA is present.
+    expect(defaultStateDir('locks', env, 'win32', windowsHome)).not.toContain('.vibeboard');
+  });
+
+  it('falls back to <home>/.vibeboard on win32 when LOCALAPPDATA is unset, empty, or blank', () => {
+    const expected = path.join(windowsHome, '.vibeboard', 'locks');
+    expect(defaultStateDir('locks', {}, 'win32', windowsHome)).toBe(expected);
+    expect(defaultStateDir('locks', { LOCALAPPDATA: '' }, 'win32', windowsHome)).toBe(expected);
+    expect(defaultStateDir('locks', { LOCALAPPDATA: '   ' }, 'win32', windowsHome)).toBe(expected);
+    expect(defaultStateDir('', { LOCALAPPDATA: '' }, 'win32', windowsHome)).toBe(path.join(windowsHome, '.vibeboard'));
+  });
+
+  it('uses <home>/.vibeboard on POSIX and ignores LOCALAPPDATA', () => {
+    const home = '/home/tester';
+    const expected = path.join(home, '.vibeboard', 'locks');
+    for (const platform of ['linux', 'darwin']) {
+      expect(defaultStateDir('locks', {}, platform, home)).toBe(expected);
+      expect(defaultStateDir('locks', { LOCALAPPDATA: localAppData }, platform, home)).toBe(expected);
+      expect(defaultStateDir('backups', {}, platform, home)).toBe(path.join(home, '.vibeboard', 'backups'));
+    }
+  });
+
+  it('defaults the subdir to locks', () => {
+    expect(defaultStateDir(undefined, {}, 'linux', '/home/tester')).toBe(path.join('/home/tester', '.vibeboard', 'locks'));
+    expect(defaultStateDir(undefined, { LOCALAPPDATA: localAppData }, 'win32', windowsHome)).toBe(path.join(localAppData, 'vibeboard', 'locks'));
+  });
+
+  it('never resolves the default state dir under os.tmpdir()', () => {
+    const tmp = path.resolve(os.tmpdir());
+    const isUnderTmp = (target: string): boolean => {
+      const resolved = path.resolve(target);
+      return resolved === tmp || resolved.startsWith(tmp + path.sep);
+    };
+    for (const platform of ['linux', 'darwin']) {
+      expect(isUnderTmp(defaultStateDir('locks', {}, platform, os.homedir()))).toBe(false);
+      expect(isUnderTmp(defaultStateDir('backups', {}, platform, os.homedir()))).toBe(false);
+    }
+    // The win32 fallback (and the LOCALAPPDATA base) must not land in the temp dir either.
+    expect(isUnderTmp(defaultStateDir('locks', {}, 'win32', path.resolve(path.sep, 'vb-fake-home')))).toBe(false);
+    expect(isUnderTmp(defaultStateDir('locks', { LOCALAPPDATA: localAppData }, 'win32', windowsHome))).toBe(false);
+  });
+
+  it('lets an explicit stateDir win over the default state dir', () => {
+    const lockPath = lockFilePath(vaultPath, { stateDir });
+    expect(path.resolve(lockPath).startsWith(path.resolve(stateDir))).toBe(true);
+    expect(path.resolve(lockPath).startsWith(path.resolve(defaultStateDir('locks')))).toBe(false);
   });
 });
