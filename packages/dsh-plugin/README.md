@@ -4,7 +4,7 @@ This package rebuilds the native DeepSeek Harness Ticketboard on top of a dedica
 
 ## What changed from the JSON board
 
-- Board state now lives in the Obsidian vault (`<home>/Vibeboard-DSH` by default), not in `%DSH_HOME%\vibeboard\board.json`.
+- Board state now lives in the Obsidian vault (config `vaultPath` → `VIBEBOARD_VAULT_PATH` → `<home>/Vibeboard-DSH`), not in `%DSH_HOME%\vibeboard\board.json`.
 - `board.json` is only a migration source. The first-run panel offers a preview and an explicit one-time migration; a backup is written under the DSH-local runtime directory before anything is written to the vault.
 - Active Pull state and session pointers live in `%DSH_HOME%\vibeboard-obsidian\runtime.json`, outside the vault. Completed/cancelled runs and migrated Pull history are archived in the same DSH-local area.
 - The vault is read and written through the shared `@vibeboard/shared` and `@vibeboard/vault-store` packages, including the Obsidian serializers, Bases files, external lockfiles/backups, Windows retry handling, and conflict-copy protection.
@@ -27,24 +27,24 @@ npm test
 
 ## Configuration
 
-The bundle patch inserts `@local/dsh-vibeboard-obsidian` with:
+The bundle patch (`cordis.patch.yml`) inserts `@local/dsh-vibeboard-obsidian` with no vault config of its own; set the vault with row config or the matching environment variable. Placeholder-only examples live in [examples/vibeboard.config.example.yml](../../examples/vibeboard.config.example.yml) and `.env.example`:
 
 ```yaml
 config:
-  vaultPath: '<home>/Vibeboard-DSH'
+  vaultPath: '<absolute path to your dedicated Obsidian vault>'
 ```
 
 Optional row config values:
 
-- `vaultPath` — the dedicated Obsidian vault (default `<home>/Vibeboard-DSH`; env `VIBEBOARD_VAULT_PATH`).
+- `vaultPath` — the dedicated Obsidian vault (resolution: explicit `vaultPath` → env `VIBEBOARD_VAULT_PATH` → `<home>/Vibeboard-DSH`).
 - `runtimeDir` — DSH-local runtime, locks, backups, and archives (default `%DSH_HOME%/vibeboard-obsidian`; env `VIBEBOARD_RUNTIME_DIR`).
 - `legacyBoardPath` — old JSON board to migrate from (default `%DSH_HOME%/vibeboard/board.json`; env `VIBEBOARD_LEGACY_BOARD`).
 
-Never point `vaultPath` at another tool's live vault (`C:/Users/your-name/other-vault/Vibeboard`) or `runtimeDir` at its config directory.
+Never point `vaultPath` at another application's live vault or `runtimeDir` at its config directory; this plugin needs its own dedicated vault.
 
 ## Installing and cutover
 
-This workspace is a local DSH bundle. Add the absolute local directory `C:/Users/your-name\ticketboard\packages\dsh-plugin` through **Plugins → Add plugin** (or `plugin_manager` `install_bundle` from a fresh DSH session). The old `@local/dsh-vibeboard` plugin should stay disabled; its `board.json` is untouched until you explicitly migrate, and remains as a rollback backup afterwards.
+This workspace is a local DSH bundle. Add this repository's `packages/dsh-plugin` directory by absolute path through **Plugins → Add plugin** (or `plugin_manager` `install_bundle` from a fresh DSH session). The old `@local/dsh-vibeboard` plugin should stay disabled; its `board.json` is untouched until you explicitly migrate, and remains as a rollback backup afterwards.
 
 After enabling, open **Ticket board** in the sidebar. If the old board exists and the vault is empty, a **Preview migration** banner shows the project/sprint/ticket/task/log/pull counts. Confirm **Migrate to Obsidian**. The migration:
 
@@ -54,7 +54,7 @@ After enabling, open **Ticket board** in the sidebar. If the old board exists an
 - archives 9 legacy Pull runs under `<runtimeDir>/archive/legacy-pulls-<timestamp>.json`; an active legacy Pull is recorded as cancelled because old sessions are never resumed across the migration;
 - refuses to run against a non-empty vault and never overwrites existing notes.
 
-Open `<home>/Vibeboard-DSH` separately in Obsidian. `Board Overview.base` and each project's `Board.base` provide the Bases views.
+Open your configured vault path (`<home>/Vibeboard-DSH` by default) separately in Obsidian. `Board Overview.base` and each project's `Board.base` provide the Bases views.
 
 ## Tools
 

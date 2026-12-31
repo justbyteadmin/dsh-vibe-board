@@ -14,7 +14,7 @@ npm test
 Plugin bundle: `packages/dsh-plugin` (see its README for configuration, migration, Pull semantics, and cutover).
 
 Default paths:
-- Vault: `<home>/Vibeboard-DSH`
+- Vault: resolved as config `vaultPath` → `VIBEBOARD_VAULT_PATH` → `<home>/Vibeboard-DSH`
 - DSH-local runtime/locks/backups/Pull archive: `%DSH_HOME%/vibeboard-obsidian`
 - Legacy board to migrate: `%DSH_HOME%/vibeboard/board.json`
 
