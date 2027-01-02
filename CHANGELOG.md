@@ -6,9 +6,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.1.1] - 2027-01-02
+
 ### Added
 
+- Optional task-scoped `Verify` checks across handoff parsing, vault notes, board views, hydrated specs, and migration. A task's own Verify runs when that task closes; the ticket-level Verify is the final integrated gate and runs only after the last task.
 - Project controls in the Ticket board panel: the Project dropdown is always visible, and **New project** / **Rename project** use the same host operation as `vibeboard_project`.
+- Handoff skill guidance for indented task Verify lines, deferred final gates, and commit SHA citations.
+
+### Fixed
+
+- Read `runtime.json` fresh so DSH windows see Pulls started or cancelled elsewhere, and cancel active or paused Pulls whose project, sprint, or ticket has vanished.
+
+### Documentation
+
+- Refreshed the repository page, screenshots, project-control guidance, and Pull/verification documentation.
 
 ## [0.1.0] - 2027-01-01
 
@@ -26,5 +38,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - User and developer guides covering installation, configuration, architecture, Pull and verification, skills, troubleshooting, security, and contribution.
 
-[Unreleased]: https://github.com/justbyteadmin/dsh-vibe-board/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/justbyteadmin/dsh-vibe-board/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/justbyteadmin/dsh-vibe-board/releases/tag/v0.1.1
 [0.1.0]: https://github.com/justbyteadmin/dsh-vibe-board/releases/tag/v0.1.0
