@@ -484,6 +484,29 @@ export function apply(ctx, config) {
     return serialPull(() => advanceOnce(options));
   }
 
+  /** Why an active/paused Pull can never continue, or null when its scope still exists. */
+  function orphanedPullReason(state, run) {
+    if (!state.projects.some((row) => row.id === run.projectId)) {
+      return { code: 'PROJECT_DELETED', message: 'the project for this pull was deleted; the orphaned pull was cancelled automatically.' };
+    }
+    if (!pullScopeExists(state, run)) {
+      return { code: 'PULL_SCOPE_MISSING', message: 'the sprint or ticket for this pull no longer exists; the orphaned pull was cancelled automatically.' };
+    }
+    return null;
+  }
+
+  /** Retire an active/paused Pull whose project or scope vanished outside the host. */
+  async function retireOrphanedPull(state, run) {
+    const reason = orphanedPullReason(state, run);
+    if (reason === null) return null;
+    const finished = await engine.finishActiveRun('cancelled', {
+      cancelledAt: nowIso(), updatedAt: nowIso(), currentTask: null, sessionId: null, verifyingTaskRef: null,
+      error: reason,
+    });
+    log('pull ' + run.id + ' was cancelled automatically: ' + reason.message);
+    return finished;
+  }
+
   async function startPull(payload, options) {
     const input = payload !== null && typeof payload === 'object' ? payload : {};
     const ticketKey = typeof input.ticketKey === 'string' ? input.ticketKey.trim() : '';
@@ -492,8 +515,11 @@ export function apply(ctx, config) {
     requirePullHost();
     return serialPull(async () => {
       const runtime = await engine.getRuntime();
-      if (runtime.activeRun !== null) throw new BoardError('PULL_ACTIVE', 'a pull is already active or paused: ' + (runtime.activeRun.currentTask ?? 'starting') + ' — resume or cancel it first');
       const { state } = await engine.loadLegacyState();
+      if (runtime.activeRun !== null) {
+        const retired = await retireOrphanedPull(state, runtime.activeRun);
+        if (retired === null) throw new BoardError('PULL_ACTIVE', 'a pull is already active or paused: ' + (runtime.activeRun.currentTask ?? 'starting') + ' — resume or cancel it first');
+      }
       let ticket = null; let sprint = null; let project = null;
       if (ticketKey !== '') {
         ticket = findTicket(state, ticketKey);
@@ -585,9 +611,14 @@ export function apply(ctx, config) {
       const runtime = await engine.getRuntime();
       let run = runtime.activeRun;
       if (run === null) throw new BoardError('NOT_FOUND', 'there is no paused pull to resume');
+      const { state } = await engine.loadLegacyState();
+      const retired = await retireOrphanedPull(state, run);
+      if (retired !== null) {
+        const code = retired.error !== null && typeof retired.error === 'object' && typeof retired.error.code === 'string' ? retired.error.code : 'PULL_SCOPE_MISSING';
+        throw new BoardError(code, 'the active pull was cancelled because its project or scope no longer exists; start a new pull');
+      }
       try {
         if (run.status === 'active') { const result = await advanceOnce(options); return { resumed: true, ...result }; }
-        const { state } = await engine.loadLegacyState();
         if (run.error !== null && typeof run.error === 'object' && run.error.code === 'PULL_RETRY_CAP' && run.taskAttempts !== null && typeof run.taskAttempts === 'object') {
           const cappedRef = run.error.details !== null && typeof run.error.details === 'object' && typeof run.error.details.taskRef === 'string' ? run.error.details.taskRef : null;
           if (cappedRef !== null && Object.prototype.hasOwnProperty.call(run.taskAttempts, cappedRef)) {
@@ -668,8 +699,11 @@ export function apply(ctx, config) {
       try {
         const runtime = await engine.getRuntime();
         const run = runtime.activeRun;
-        if (run === null || run.status !== 'active') return;
+        if (run === null) return;
         const { state } = await engine.loadLegacyState();
+        const retired = await retireOrphanedPull(state, run);
+        if (retired !== null) return;
+        if (run.status !== 'active') return;
         // TICKETBO-4.T3: a verifying marker only means something while a verdict
         // is owed on the current task. If the task was reopened, a verdict was
         // recorded, or the task vanished while the host was down, the marker is

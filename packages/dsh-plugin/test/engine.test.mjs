@@ -136,10 +136,17 @@ try {
   await expectCode(engine.deleteProject({ project: 'ANOTHER' }), 'CONFIRM_NAME_MISMATCH');
   await expectCode(engine.deleteProject({ project: 'ANOTHER', confirmName: 'Wrong Name' }), 'CONFIRM_NAME_MISMATCH');
   assert.ok((await engine.readBoardView({ includeCompleted: true })).projects.some((p) => p.key === 'ANOTHER'));
-  await engine.setActiveRun({
+  // Another DSH window writes runtime.json through its own engine instance.
+  // The deleting window must read that fresh state instead of a cached null.
+  const peerEngine = new TicketboardEngine({ vaultPath, runtimeDir: path.join(tmp, 'state'), legacyBoardPath: path.join(tmp, 'missing-board.json') });
+  await peerEngine.getRuntime();
+  await peerEngine.setActiveRun({
     id: 'run-delete-project', projectId: projectCreated.project.id, scope: 'sprint',
     sprintId: createdSprint.sprint.id, status: 'active', currentTask: null, sessionId: null,
   });
+  assert.equal((await engine.getRuntime()).activeRun.id, 'run-delete-project');
+  await peerEngine.updateActiveRun({ status: 'paused' });
+  assert.equal((await engine.getRuntime()).activeRun.status, 'paused');
   const deletedProject = await engine.deleteProject({ project: 'ANOTHER', confirmName: 'renamed board' });
   assert.equal(deletedProject.deleted, true);
   assert.equal(deletedProject.projectId, projectCreated.project.id);

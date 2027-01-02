@@ -490,6 +490,31 @@ try {
   const noToolProject = await call('GET', '/vibeboard/api/board?project=TOOL');
   assert.ok(!noToolProject.value.projects.some((row) => row.key === 'TOOL'));
 
+  // A project deleted outside the host (for example its folder removed in
+  // Obsidian) leaves runtime.activeRun orphaned. Starting a new Pull must
+  // retire that run into history instead of failing on PULL_ACTIVE forever.
+  const orphanMarkdown = ['Ticket 1: Orphaned pull ticket', 'Type: Feature', 'Priority: Medium', 'Tasks:', '- [ ] Orphan task', ''].join('\n');
+  const orphanImport = await call('POST', '/vibeboard/api/op', { op: 'import', payload: { markdown: orphanMarkdown, project: 'ORPH', projectName: 'Orphan Board', sprintName: 'Orphan sprint' } });
+  assert.equal(orphanImport.ok, true, JSON.stringify(orphanImport));
+  const orphanKey = orphanImport.value.tickets[0].ticketKey;
+  const orphanStart = await call('POST', '/vibeboard/api/op', { op: 'pull', payload: { action: 'start', ticketKey: orphanKey, workspaceId: 'ws-default', provider: 'deepseek-account', model: 'deepseek-flash' } });
+  assert.equal(orphanStart.ok, true, JSON.stringify(orphanStart));
+  const orphanPullId = orphanStart.value.pull.id;
+  await fs.rm(path.join(vaultPath, 'orphan-board'), { recursive: true, force: true });
+  const freshMarkdown = ['Ticket 1: Fresh pull ticket', 'Type: Feature', 'Priority: Medium', 'Tasks:', '- [ ] Fresh task', ''].join('\n');
+  const freshImport = await call('POST', '/vibeboard/api/op', { op: 'import', payload: { markdown: freshMarkdown, project: 'FRESH', projectName: 'Fresh Board', sprintName: 'Fresh sprint' } });
+  assert.equal(freshImport.ok, true, JSON.stringify(freshImport));
+  const freshKey = freshImport.value.tickets[0].ticketKey;
+  const freshStart = await call('POST', '/vibeboard/api/op', { op: 'pull', payload: { action: 'start', ticketKey: freshKey, workspaceId: 'ws-default', provider: 'deepseek-account', model: 'deepseek-flash' } });
+  assert.equal(freshStart.ok, true, JSON.stringify(freshStart));
+  const orphanRuntime = JSON.parse(await fs.readFile(path.join(runtimeDir, 'runtime.json'), 'utf8'));
+  assert.equal(orphanRuntime.activeRun.id, freshStart.value.pull.id);
+  const archivedOrphan = orphanRuntime.history.find((row) => row.id === orphanPullId);
+  assert.ok(archivedOrphan, 'the orphaned run is archived in history');
+  assert.equal(archivedOrphan.status, 'cancelled');
+  assert.equal(archivedOrphan.error.code, 'PROJECT_DELETED');
+  await call('POST', '/vibeboard/api/op', { op: 'pull', payload: { action: 'cancel' } });
+
   // TICKETBO-4.T4: host-level verdict-routing coverage for the independent
   // verifier session that TICKETBO-4 inserted between Pull tasks. Each block
   // imports its own project so board queries, note paths, and the shared

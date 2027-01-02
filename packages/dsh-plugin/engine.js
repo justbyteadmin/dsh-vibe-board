@@ -248,30 +248,30 @@ export class TicketboardEngine {
     this.legacyBoardPath = path.resolve(options.legacyBoardPath || defaultLegacyBoardPath(options.env));
     this.log = typeof options.log === 'function' ? options.log : () => {};
     this.store = new ObsidianVaultStore({ vaultPath: this.vaultPath, stateDir: this.runtimeDir });
-    this._runtime = null;
     this._runtimeQueue = Promise.resolve();
     this._lastFingerprint = null;
     this._lastSnapshots = null;
   }
 
+  // Always read runtime.json from disk. Several DSH windows/processes can
+  // share one runtime directory, and a process that cached an older snapshot
+  // missed Pulls started or finished by another window (for example a deleted
+  // project whose Pull still occupied activeRun).
   async _loadRuntime() {
-    if (this._runtime !== null) return this._runtime;
     try {
       const raw = JSON.parse(await fs.readFile(this.runtimeFile, 'utf8'));
-      this._runtime = normalizeRuntime(raw);
+      return normalizeRuntime(raw);
     } catch (error) {
       if (error && error.code !== 'ENOENT') {
         this.log('runtime file could not be read: ' + String(error.message ?? error));
         try { await fs.copyFile(this.runtimeFile, this.runtimeFile + '.corrupt-' + Date.now()); } catch { /* best effort */ }
       }
-      this._runtime = blankRuntime();
+      return blankRuntime();
     }
-    return this._runtime;
   }
 
-  async _saveRuntime() {
+  async _saveRuntime(runtime) {
     await fs.mkdir(this.runtimeDir, { recursive: true });
-    const runtime = await this._loadRuntime();
     const temp = this.runtimeFile + '.' + process.pid + '.tmp';
     await fs.writeFile(temp, JSON.stringify(runtime, null, 2) + '\n', { encoding: 'utf8', mode: 0o600 });
     await fs.rename(temp, this.runtimeFile);
@@ -286,7 +286,7 @@ export class TicketboardEngine {
     const run = this._runtimeQueue.then(async () => {
       const runtime = await this._loadRuntime();
       const result = await change(runtime);
-      await this._saveRuntime();
+      await this._saveRuntime(runtime);
       return result;
     });
     this._runtimeQueue = run.then(() => undefined, () => undefined);
