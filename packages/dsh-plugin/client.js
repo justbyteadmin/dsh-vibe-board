@@ -519,9 +519,11 @@ window.__ModuleLoader__.load({
       '.vb-invariants dd { margin: 0; overflow-wrap: anywhere; }',
       '.vb-task { display: flex; align-items: flex-start; gap: 8px; padding: 3px 0; font-size: 13px; }',
       '.vb-task-main { display: flex; align-items: flex-start; gap: 8px; flex: 1; min-width: 0; cursor: pointer; }',
-      '.vb-task-main span { overflow-wrap: anywhere; }',
+      '.vb-task-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }',
+      '.vb-task-title { overflow-wrap: anywhere; }',
+      '.vb-task-verify { color: var(--dsw-alias-label-tertiary); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; overflow-wrap: anywhere; }',
       '.vb-task input { margin: 4px 0 0; accent-color: var(--dsw-alias-brand-primary); }',
-      '.vb-task--done .vb-task-main span { color: var(--dsw-alias-label-tertiary); text-decoration: line-through; }',
+      '.vb-task--done .vb-task-title { color: var(--dsw-alias-label-tertiary); text-decoration: line-through; }',
       '.vb-btn--mini { height: 22px; padding: 0 8px; font-size: 11px; flex: none; }',
       '.vb-truncate { color: var(--dsw-alias-label-secondary); font-size: 12px; max-height: 96px; overflow: auto; white-space: pre-wrap; }',
       '.vb-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }',
@@ -631,7 +633,10 @@ window.__ModuleLoader__.load({
                             onOp({ ticketKey: ticket.ticketKey, taskKey: task.taskKey, isDone: true, handoffDelta: delta });
                           },
                         }),
-                        h('span', null, task.taskKey + ' ' + task.title),
+                        h('span', { className: 'vb-task-copy' },
+                          h('span', { className: 'vb-task-title' }, task.taskKey + ' ' + task.title),
+                          task.verify ? h('span', { className: 'vb-task-verify' }, t('verify') + ': ' + task.verify) : null,
+                        ),
                       ),
                       locked
                         ? h('span', { className: 'vb-warn', id: noteId }, ' — ' + t('blockedBy') + ' ' + blockers.join(', '))

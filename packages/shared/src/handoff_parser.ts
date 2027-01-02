@@ -5,6 +5,7 @@ export interface ParsedHandoffTask {
   title: string;
   isDone: boolean;
   blockedBy: string[];
+  verify?: string;
   handoffDelta?: string;
 }
 
@@ -62,6 +63,7 @@ const LABEL_RE = /^(?:[-*+]\s+)?(?:#{1,6}\s*)?(?:\*\*)?([A-Za-z][A-Za-z0-9 _/-]*
 const BULLET_RE = /^\s*(?:[-*+]|\d+[.)])\s+(.*)$/;
 const TASK_ITEM_RE = /^\s*(?:[-*+]|\d+[.)])\s+(?:\[([ xX])\]\s*)?(.*)$/;
 const BLOCKED_BY_RE = /[([{]\s*blocked\s*by\s*:\s*([^)\]}]+)[)\]}]\s*$/i;
+const TASK_VERIFY_RE = /^[ \t]+(?:verify|verification)[ \t]*:[ \t]*(.*)$/i;
 const TASK_KEY_RE = /^([A-Za-z0-9_-]+)\.T([1-9]\d*)$/;
 const H1_HEADING_RE = /^\s*#(?!#)\s+(.+?)\s*$/;
 const BLOCKER_KEY_RE = /^(?:[A-Za-z][A-Za-z0-9_-]*-\d+|t\d+)(?:\.T[1-9]\d*)?$/i;
@@ -159,9 +161,21 @@ function splitExplicitTaskKey(value: string): { taskKey: string; title: string }
 
 function parseTasks(lines: readonly string[], ticketKey: string): ParsedHandoffTask[] {
   const tasks: ParsedHandoffTask[] = [];
+  let currentTask: ParsedHandoffTask | undefined;
   for (const line of lines) {
     const match = TASK_ITEM_RE.exec(line);
-    if (!match) continue;
+    if (!match) {
+      if (currentTask !== undefined) {
+        const verifyMatch = TASK_VERIFY_RE.exec(line);
+        if (verifyMatch) {
+          const value = parseOptionalText(verifyMatch[1] ?? '');
+          if (value !== undefined) {
+            currentTask.verify = currentTask.verify === undefined ? value : currentTask.verify + '\n' + value;
+          }
+        }
+      }
+      continue;
+    }
     const done = (match[1] ?? '').trim().toLowerCase() === 'x';
     let title = stripInline(match[2] ?? '');
     if (title.length === 0) continue;
@@ -178,7 +192,8 @@ function parseTasks(lines: readonly string[], ticketKey: string): ParsedHandoffT
     const taskTitle = explicit ? explicit.title : title;
     if (taskTitle.length === 0 && explicit === undefined) continue;
 
-    tasks.push({ taskKey, title: taskTitle, isDone: done, blockedBy });
+    currentTask = { taskKey, title: taskTitle, isDone: done, blockedBy };
+    tasks.push(currentTask);
   }
   return tasks;
 }
@@ -506,6 +521,9 @@ export function formatHydratedTaskPrompt(
   lines.push(`Ticket: ${ticket.ticketKey} — ${ticket.title}`);
   if (task) {
     lines.push(`Task: ${task.taskKey} — ${task.title}`);
+    if (task.verify !== undefined && task.verify.trim().length > 0) {
+      lines.push(`Task Verify: ${task.verify.trim()}`);
+    }
   } else if (ticket.tasks.length > 0) {
     lines.push('Tasks:');
     for (const candidate of ticket.tasks) {
@@ -524,7 +542,7 @@ export function formatHydratedTaskPrompt(
   }
   if (ticket.contracts.length > 0) invariants.push(`Contracts: ${ticket.contracts.join(', ')}`);
   if (ticket.verify !== undefined && ticket.verify.trim().length > 0) {
-    invariants.push(`Verify: ${ticket.verify}`);
+    invariants.push(`${task ? 'Ticket Verify (final gate)' : 'Verify'}: ${ticket.verify}`);
   }
   if (ticket.guard !== undefined && ticket.guard.trim().length > 0) {
     invariants.push(`Guard: ${ticket.guard}`);

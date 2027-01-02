@@ -1772,6 +1772,7 @@ export class ObsidianVaultStore {
             title: parsedTask.title,
             isDone: parsedTask.isDone,
             blockedBy: [...parsedTask.blockedBy],
+            ...(parsedTask.verify !== undefined ? { verify: parsedTask.verify } : {}),
             ...(parsedTask.handoffDelta !== undefined ? { handoffDelta: parsedTask.handoffDelta } : {}),
             ...(parsedTask.isDone ? { completedAt: now } : {}),
             createdAt: now,
@@ -1935,7 +1936,7 @@ export class ObsidianVaultStore {
         const hasSavedDelta = byTitle.handoffDelta !== undefined && byTitle.handoffDelta.trim().length > 0;
         const preservedDelta = hasSavedDelta ? byTitle.handoffDelta : parsedTask.handoffDelta;
 
-        result.push({
+        const nextTask: TicketTask = {
           ...byTitle,
           orderIndex,
           title: parsedTask.title,
@@ -1944,7 +1945,10 @@ export class ObsidianVaultStore {
           ...(preservedDelta !== undefined ? { handoffDelta: preservedDelta } : {}),
           ...(preservedCompletedAt !== undefined ? { completedAt: preservedCompletedAt } : {}),
           updatedAt: now,
-        });
+        };
+        if (parsedTask.verify !== undefined) nextTask.verify = parsedTask.verify;
+        else delete nextTask.verify;
+        result.push(nextTask);
         continue;
       }
 
@@ -1958,6 +1962,7 @@ export class ObsidianVaultStore {
         title: parsedTask.title,
         isDone: parsedTask.isDone,
         blockedBy: [...parsedTask.blockedBy],
+        ...(parsedTask.verify !== undefined ? { verify: parsedTask.verify } : {}),
         ...(parsedTask.handoffDelta !== undefined ? { handoffDelta: parsedTask.handoffDelta } : {}),
         ...(parsedTask.isDone ? { completedAt: now } : {}),
         createdAt: now,
@@ -2361,4 +2366,3 @@ function extFromContentType(contentType: string | undefined): string | undefined
   };
   return map[contentType.toLowerCase()];
 }
-

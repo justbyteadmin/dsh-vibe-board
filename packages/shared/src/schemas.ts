@@ -96,6 +96,7 @@ export const TicketTaskSchema = z.object({
   title: z.string(),
   isDone: z.boolean().default(false),
   blockedBy: z.array(NonEmptyString).default([]),
+  verify: z.string().optional(),
   handoffDelta: z.string().optional(),
   completedAt: z.string().optional(),
   verifiedBy: z.string().optional(),
@@ -114,6 +115,7 @@ export const TaskSummarySchema = z.object({
   priority: TicketPrioritySchema,
   isDone: z.boolean(),
   blockedBy: z.array(NonEmptyString).default([]),
+  verify: z.string().optional(),
   isBlocker: z.boolean().default(false),
   isBlocked: z.boolean().default(false),
   blocks: z.array(z.string()).default([]),
@@ -276,7 +278,7 @@ export type WsBoardEvent = z.infer<typeof WsBoardEventSchema>;
  */
 export function toTaskSummary(
   ticket: Pick<Ticket, 'ticketKey' | 'status' | 'priority'>,
-  task: Pick<TicketTask, 'taskKey' | 'title' | 'isDone' | 'blockedBy'>,
+  task: Pick<TicketTask, 'taskKey' | 'title' | 'isDone' | 'blockedBy' | 'verify'>,
   blockerMeta?: Partial<Pick<TaskSummary, 'isBlocker' | 'isBlocked' | 'blocks'>>,
 ): TaskSummary {
   return {
@@ -287,6 +289,7 @@ export function toTaskSummary(
     priority: ticket.priority,
     isDone: task.isDone,
     blockedBy: [...task.blockedBy],
+    ...(task.verify !== undefined ? { verify: task.verify } : {}),
     isBlocker: blockerMeta?.isBlocker ?? false,
     isBlocked: blockerMeta?.isBlocked ?? false,
     blocks: blockerMeta?.blocks ? [...blockerMeta.blocks] : [],

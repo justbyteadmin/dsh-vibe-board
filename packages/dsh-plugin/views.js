@@ -362,6 +362,7 @@ export function ticketView(state, ticket) {
       title: task.title,
       isDone: task.isDone === true,
       blockedBy: (task.blockedBy ?? []).slice(),
+      verify: task.verify ?? '',
       handoffDelta: task.handoffDelta ?? '',
     })),
     createdAt: ticket.createdAt,
@@ -494,8 +495,8 @@ export function renderPullPrompt(state, run, ticket, task) {
   lines.push('1. Work only on ' + taskRef + ' in this session. Do not start any other task.')
   lines.push('2. Before editing, update the ticket on the board: call vibeboard_update with {"ticketKey":"' + ticket.ticketKey + '","claim":true,"claimedBy":"DSH","status":"in_progress"}. The ticket status must show in_progress while you work.')
   lines.push('3. Read the full task spec first: vibeboard_spec with {"ticketKey":"' + ticket.ticketKey + '","taskKey":"' + task.taskKey + '"}.')
-  lines.push('4. You are the orchestrator: do not implement the task directly. Delegate implementation and its Verify step to a subagent (call the subagent tool, or tools.subagent inside run_code in PTC mode), omitting provider and model so it runs on the default local executor. Give it the full task spec and the context it needs, then review its reported result. Make sure the task is done exactly as that spec says, including its Verify step.')
-  lines.push('5. When the task is done, close it on the board: vibeboard_update with {"ticketKey":"' + ticket.ticketKey + '","taskKey":"' + task.taskKey + '","isDone":true,"handoffDelta":"Changed: ...\\nContracts: ...\\nVerified: ...\\nNext/Caveats: ..."}. Update the ticket status to done only if every task of ' + ticket.ticketKey + ' is now done; the board also marks the ticket done when its last task closes. Never pass status "done" while other tasks on the ticket are still open — it closes them all.')
+  lines.push('4. You are the orchestrator: do not implement the task directly. Delegate implementation and its Verify step to a subagent (call the subagent tool, or tools.subagent inside run_code in PTC mode), omitting provider and model so it runs on the default local executor. Give it the full task spec and the context it needs, then review its reported result. Make sure the task is done exactly as that spec says, including its Task Verify step. The ticket-level Verify is the final integrated gate and is not a requirement for an intermediate task.')
+  lines.push('5. When the task is done, close it on the board: vibeboard_update with {"ticketKey":"' + ticket.ticketKey + '","taskKey":"' + task.taskKey + '","isDone":true,"handoffDelta":"Changed: ...\\nContracts: ...\\nVerified: ... (commit <sha>)\\nNext/Caveats: ..."}. Update the ticket status to done only if every task of ' + ticket.ticketKey + ' is now done; the board also marks the ticket done when its last task closes. Never pass status "done" while other tasks on the ticket are still open — it closes them all.')
   lines.push('6. Stop after this one task. Do NOT start another task in this session. The board automatically starts the next open task in a NEW session when this task is closed.')
   lines.push('7. If you cannot finish the task, leave it open, record why with vibeboard_update (note or addTask), and stop. Do not mark it done.')
   const scopeList = []
@@ -520,10 +521,24 @@ export function renderPullPrompt(state, run, ticket, task) {
 }
 
 /** The prompt a freshly created verifier session receives for one closed task
- * (TICKETBO-4.T1). The verifier never edits code: it runs the ticket's Verify
- * commands against the delta's commit SHA and records the verdict itself via
- * vibeboard_verify. Verdict routing (pass advances / fail reopens) is
- * TICKETBO-4.T2; this prompt only produces the verdict. */
+ * (TICKETBO-4.T1). The verifier never edits code: it runs the task's Verify
+ * commands, plus the ticket's final Verify when this is the last task, against
+ * the delta's commit SHA and records the verdict itself via vibeboard_verify.
+ * Verdict routing (pass advances / fail reopens) is TICKETBO-4.T2; this prompt
+ * only produces the verdict. */
+export function verificationPlan(ticket, task) {
+  const taskVerify = text(task.verify)
+  const finalTask = ticket.tasks.every((candidate) => candidate.isDone === true || candidate.taskKey === task.taskKey)
+  const ticketVerify = finalTask ? text(ticket.verify) : ''
+  return {
+    taskVerify,
+    ticketVerify,
+    finalTask,
+    deferredTicketVerify: !finalTask && text(ticket.verify) !== '',
+    hasChecks: taskVerify !== '' || ticketVerify !== '',
+  }
+}
+
 export function renderVerifyPrompt(state, run, ticket, task) {
   const sprint = state.sprints.find((row) => row.id === (run.scope === 'sprint' ? run.sprintId : ticket.sprintId))
   const taskRef = pullRef(ticket, task)
@@ -532,7 +547,9 @@ export function renderVerifyPrompt(state, run, ticket, task) {
     : 'sprint ' + (sprint === undefined ? run.sprintId : sprint.name)
   const delta = text(task.handoffDelta)
   const deltaLines = delta === '' ? ['  (no saved handoff delta)'] : delta.split('\n').map((line) => '  ' + line)
-  const verifyLines = text(ticket.verify) === '' ? ['  (none)'] : text(ticket.verify).split('\n').map((line) => '  ' + line)
+  const plan = verificationPlan(ticket, task)
+  const taskVerifyLines = plan.taskVerify === '' ? ['  (none)'] : plan.taskVerify.split('\n').map((line) => '  ' + line)
+  const ticketVerifyLines = plan.ticketVerify === '' ? ['  (none)'] : plan.ticketVerify.split('\n').map((line) => '  ' + line)
   const verifiedLine = delta.split('\n').map((line) => line.trim()).find((line) => /^verified:/i.test(line)) ?? ''
   const shaMatch = verifiedLine.match(/\b[0-9a-f]{7,40}\b/i)
   const sha = shaMatch === null ? '' : shaMatch[0]
@@ -548,13 +565,22 @@ export function renderVerifyPrompt(state, run, ticket, task) {
   lines.push('Saved handoff delta of ' + taskRef + ':')
   for (const line of deltaLines) lines.push(line)
   lines.push('')
-  lines.push('Ticket Verify commands:')
-  for (const line of verifyLines) lines.push(line)
+  lines.push('Task Verify commands (this task):')
+  for (const line of taskVerifyLines) lines.push(line)
+  lines.push('')
+  lines.push('Ticket Verify commands (final integrated gate):')
+  if (plan.finalTask) {
+    for (const line of ticketVerifyLines) lines.push(line)
+  } else if (plan.deferredTicketVerify) {
+    lines.push('  (deferred until the final task; do not run)')
+  } else {
+    lines.push('  (none)')
+  }
   lines.push('')
   lines.push('Do these steps, in order:')
   lines.push('1. Find the delta\'s commit SHA in the Verified line above' + (sha !== '' ? ' (' + sha + ')' : '') + ' and confirm the commit exists in the repository, e.g. git show --stat ' + (sha !== '' ? sha : '<sha>') + '.')
-  lines.push('2. Run the ticket\'s Verify commands against that commit\'s state — for example in a temporary git worktree checked out at that SHA (remove it afterwards), or directly if the current checkout already is that commit. Do not disturb the main working tree, do not commit, and do not change any code to make the commands pass.')
-  lines.push('3. Record the verdict: vibeboard_verify with {"ticketKey":"' + ticket.ticketKey + '","taskKey":"' + task.taskKey + '","verdict":"pass","evidence":"the exact commands you ran and their results","actor":"<your independent verifier name>"}. Use "pass" only if every Verify command passed against the commit; otherwise use "fail".')
+  lines.push('2. Run every verification command listed above for this task against that commit\'s state — for example in a temporary git worktree checked out at that SHA (remove it afterwards), or directly if the current checkout already is that commit. Do not disturb the main working tree, do not commit, and do not change any code to make the commands pass.')
+  lines.push('3. Record the verdict: vibeboard_verify with {"ticketKey":"' + ticket.ticketKey + '","taskKey":"' + task.taskKey + '","verdict":"pass","evidence":"the exact commands you ran and their results","actor":"<your independent verifier name>"}. Use "pass" only if every listed command passed against the commit; otherwise use "fail".')
   lines.push('4. The actor must be independent of the worker: it must differ from the ticket claimant' + (claimant !== '' ? ' (' + claimant + ')' : '') + '; the board rejects self-sign-off.')
   lines.push('5. If you cannot complete the verification (missing commit, failing commands, broken environment), record verdict "fail" with evidence describing exactly what blocked you. Never guess and never edit code.')
   lines.push('6. Stop after recording the verdict. The pull acts on the verdict automatically; do not start any other task.')
@@ -711,6 +737,7 @@ export function hydrateSpec(state, options) {
     : ticket.tasks.find((task) => text(task.taskKey).toLowerCase() === text(settings.taskKey, 32).toLowerCase())
   if (chosen !== undefined) {
     lines.push('Task: ' + chosen.taskKey + ' - ' + chosen.title + (chosen.isDone ? ' (done)' : ''))
+    if (text(chosen.verify) !== '') lines.push('Task Verify: ' + text(chosen.verify, 2000))
     const blocked = resolution.unresolvedTaskBlockers[chosen.taskKey]
     if (Array.isArray(blocked) && blocked.length > 0) {
       lines.push('[WARNING: task blocked by ' + blocked.join(', ') + '.]')
@@ -719,12 +746,13 @@ export function hydrateSpec(state, options) {
     lines.push('Tasks:')
     for (const task of ticket.tasks) lines.push('- [' + (task.isDone ? 'x' : ' ') + '] ' + task.taskKey + ' - ' + task.title)
   }
+  const ticketVerifyLabel = chosen !== undefined ? 'Ticket Verify (final gate)' : 'Verify'
   const invariants = [
     invariantLine('Files', ticket.files),
     invariantLine('Context', ticket.context),
     invariantLine('Precheck', ticket.precheck),
     invariantLine('Contracts', ticket.contracts),
-    invariantLine('Verify', ticket.verify),
+    invariantLine(ticketVerifyLabel, ticket.verify),
     invariantLine('Guard', ticket.guard),
   ].filter((line) => line !== null)
   if (invariants.length > 0) {

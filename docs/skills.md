@@ -49,7 +49,7 @@ Board Mode is selected automatically by tool availability, not by a setting. Whe
 4. The tool returns a compact summary table (`Key | Title | Blocked by | Files`), and the skill replies in chat with only that table and the ticket keys — never the full ticket bodies.
 5. Those keys are what later Pull sessions use: `vibeboard_spec` hydrates a task spec, `vibeboard_update` claims and closes tasks, and `vibeboard_pull` runs the one-task-per-session loop.
 
-The ticket Markdown uses the literal labels (`Ticket X:`, `Type:`, `Tasks:`, `Verify:`, …) parsed by [`packages/shared/src/handoff_parser.ts`](../packages/shared/src/handoff_parser.ts), so handoff output stays compatible with the board. The full import and Pull protocol is documented in [skills/handoff/SKILL.md](../skills/handoff/SKILL.md) and [packages/dsh-plugin/README.md](../packages/dsh-plugin/README.md).
+The ticket Markdown uses the literal labels (`Ticket X:`, `Type:`, `Tasks:`, the indented task-level `Verify:` lines, the top-level final `Verify:`, …) parsed by [`packages/shared/src/handoff_parser.ts`](../packages/shared/src/handoff_parser.ts), so handoff output stays compatible with the board. Each task's indented `Verify` is checked when that task closes; the top-level `Verify` is the final integrated gate checked only after the last task. The full import and Pull protocol is documented in [skills/handoff/SKILL.md](../skills/handoff/SKILL.md) and [packages/dsh-plugin/README.md](../packages/dsh-plugin/README.md).
 
 ## Markdown Fallback Mode: handoff without a board tool
 

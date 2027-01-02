@@ -325,6 +325,13 @@ function serializeTaskLine(task: TicketTask): string[] {
       ' <!-- vb:task ' + attrs.join(' ') + ' -->',
   ];
 
+  if (task.verify !== undefined && task.verify.trim().length > 0) {
+    for (const raw of task.verify.replace(/\r\n/g, '\n').split('\n')) {
+      const value = raw.trim();
+      if (value.length > 0) lines.push('  Verify: ' + value);
+    }
+  }
+
   if (task.handoffDelta !== undefined && task.handoffDelta.trim().length > 0) {
     lines.push('  > Handoff Delta:');
     for (const raw of task.handoffDelta.replace(/\r\n/g, '\n').split('\n')) {
@@ -490,14 +497,27 @@ function parseTaskSection(lines: readonly string[], ticketId: string, ticketKey:
       }
     }
 
+    const verifyLines: string[] = [];
     const deltaLines: string[] = [];
     let cursor = index + 1;
     while (cursor < lines.length) {
       const nextLine = lines[cursor] ?? '';
-      if (!/^\s+>/.test(nextLine)) break;
-      deltaLines.push(nextLine.replace(/^\s+>\s?/, ''));
-      cursor += 1;
+      const verifyMatch = /^[ \t]+Verify[ \t]*:[ \t]*(.*)$/i.exec(nextLine);
+      if (verifyMatch) {
+        const value = (verifyMatch[1] ?? '').trim();
+        if (value.length > 0) verifyLines.push(value);
+        cursor += 1;
+        continue;
+      }
+      if (/^\s+>/.test(nextLine)) {
+        deltaLines.push(nextLine.replace(/^\s+>\s?/, ''));
+        cursor += 1;
+        continue;
+      }
+      break;
     }
+
+    const verify = verifyLines.length > 0 ? verifyLines.join('\n') : undefined;
 
     let handoffDelta: string | undefined;
     if (deltaLines.length > 0) {
@@ -515,6 +535,7 @@ function parseTaskSection(lines: readonly string[], ticketId: string, ticketKey:
       title,
       isDone,
       blockedBy,
+      ...(verify !== undefined ? { verify } : {}),
       ...(handoffDelta !== undefined ? { handoffDelta } : {}),
       ...(attrs['completed'] !== undefined ? { completedAt: attrs['completed'] } : {}),
       ...(verifyVerdict !== undefined ? { verifyVerdict } : {}),

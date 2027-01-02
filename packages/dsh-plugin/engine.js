@@ -178,6 +178,7 @@ function toLegacyState(boards, runtime) {
           isDone: task.isDone === true,
           orderIndex: task.orderIndex ?? 0,
           blockedBy: [...(task.blockedBy ?? [])],
+          ...(task.verify !== undefined ? { verify: task.verify } : {}),
           handoffDelta: task.handoffDelta ?? '',
           completedAt: task.completedAt,
           // Verdict fields (TICKETBO-3.T3) surfaced for the Pull verify gate
@@ -204,7 +205,7 @@ function structuralFingerprint(boards) {
       id: t.id, ticketKey: t.ticketKey, title: t.title, type: t.type, priority: t.priority, status: t.status, sprintId: t.sprintId ?? null, position: t.position,
       claimedBy: t.claimedBy ?? null, blockedBy: t.blockedBy, externalBlockers: t.externalBlockers, files: t.files, contracts: t.contracts,
       precheck: t.precheck ?? '', verify: t.verify ?? '', guard: t.guard ?? '', context: t.context ?? '', notes: t.notes ?? '',
-      tasks: t.tasks.map((x) => ({ id: x.id, taskKey: x.taskKey, title: x.title, isDone: x.isDone, orderIndex: x.orderIndex, blockedBy: x.blockedBy, handoffDelta: x.handoffDelta ?? '' })),
+      tasks: t.tasks.map((x) => ({ id: x.id, taskKey: x.taskKey, title: x.title, isDone: x.isDone, orderIndex: x.orderIndex, blockedBy: x.blockedBy, verify: x.verify ?? '', handoffDelta: x.handoffDelta ?? '' })),
     })),
     conflicts: board.conflicts ?? [],
   }));

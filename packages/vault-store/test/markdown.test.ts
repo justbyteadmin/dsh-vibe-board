@@ -244,6 +244,22 @@ describe('ticket note round-trip', () => {
     expect(note).toContain('  > Handoff Delta:');
   });
 
+  it('round-trips task-scoped Verify lines before handoff deltas', () => {
+    const ticket = baseTicket();
+    ticket.tasks[0]!.verify = 'npm test -- one\nnpm run lint -- one';
+    ticket.tasks[1]!.verify = 'npm test -- two';
+
+    const note = serializeTicketNote(ticket, [], {});
+    expect(note).toContain('  Verify: npm test -- one\n  Verify: npm run lint -- one');
+
+    const parsed = parseTicketNote(note)!.ticket;
+    const t1 = parsed.tasks.find((t) => t.taskKey === 'VB-12.T1')!;
+    const t2 = parsed.tasks.find((t) => t.taskKey === 'VB-12.T2')!;
+    expect(t1.verify).toBe('npm test -- one\nnpm run lint -- one');
+    expect(t1.handoffDelta).toBe('Keep the YAML writer deterministic.\nSecond line.');
+    expect(t2.verify).toBe('npm test -- two');
+  });
+
   it('round-trips verifier verdict fields on tasks', () => {
     const ticket = baseTicket();
     const evidence = 'Verified: npm test passed\nwith "quotes" and --> arrow';

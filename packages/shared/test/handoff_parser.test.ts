@@ -115,6 +115,9 @@ describe('Zod schemas & canonical statuses', () => {
       isBlocked: false,
       blocks: [],
     });
+
+    const withVerify = toTaskSummary(makeTicket(), makeTask({ verify: 'npm test -- task' }));
+    expect(TaskSummarySchema.parse(withVerify).verify).toBe('npm test -- task');
   });
 
   it('defaults blocker and harness fields on legacy TicketSchema and TaskSummarySchema inputs', () => {
@@ -227,6 +230,27 @@ describe('parseHandoffMarkdown', () => {
     expect(ticket?.tasks[1]?.blockedBy).toEqual(['T1.T1']);
   });
 
+  it('parses task-scoped Verify lines without consuming the ticket Verify', () => {
+    const md = [
+      'Ticket 1: Scoped verification',
+      'Tasks:',
+      '- [ ] First task',
+      '  Verify: npm test -- first',
+      '  Verify: npm run lint -- first',
+      '- [x] Second task',
+      '  Verify: npm test -- second',
+      'Verify: npm run check',
+      'Guard: keep the final gate separate',
+    ].join('\n');
+    const [ticket] = parseHandoffMarkdown(md);
+    expect(ticket?.tasks[0]?.verify).toBe('npm test -- first\nnpm run lint -- first');
+    expect(ticket?.tasks[0]?.isDone).toBe(false);
+    expect(ticket?.tasks[1]?.verify).toBe('npm test -- second');
+    expect(ticket?.tasks[1]?.isDone).toBe(true);
+    expect(ticket?.verify).toBe('npm run check');
+    expect(ticket?.guard).toBe('keep the final gate separate');
+  });
+
   it('supports legacy aliases', () => {
     const md = [
       'Ticket 1: Legacy',
@@ -330,13 +354,14 @@ describe('formatHydratedTaskPrompt', () => {
       verify: 'npm test',
       guard: 'no auth edits',
     });
-    const out = formatHydratedTaskPrompt(ticket, makeTask());
+    const out = formatHydratedTaskPrompt(ticket, makeTask({ verify: 'npm test -- task' }));
     expect(out).toContain('VibeBoard Ref: VB-1 / VB-1.T1');
     expect(out).toContain('Parent Invariants:');
     expect(out).toContain('- Files: src/a.ts');
     expect(out).toContain('- Precheck: install');
     expect(out).toContain('- Contracts: POST /x');
-    expect(out).toContain('- Verify: npm test');
+    expect(out).toContain('Task Verify: npm test -- task');
+    expect(out).toContain('- Ticket Verify (final gate): npm test');
     expect(out).toContain('- Guard: no auth edits');
   });
 

@@ -202,6 +202,58 @@ describe('get_ticket_spec', () => {
     expect(spec.structuredContent['isBlocked']).toBe(true);
   });
 
+  it('hydrates task Verify separately from the ticket final gate', async () => {
+    const h = await seed([
+      'Ticket 1: Scoped checks',
+      'Verify: npm run check',
+      'Tasks:',
+      '- [ ] First task',
+      '  Verify: npm test -- first',
+      '- [ ] Second task',
+      '  Verify: npm test -- second',
+      '',
+    ].join('\n'));
+    const spec = await h.store.getTicketSpec({ taskKey: 'VB-1.T1' });
+    expect(spec.prompt).toContain('Task Verify: npm test -- first');
+    expect(spec.prompt).toContain('- Ticket Verify (final gate): npm run check');
+  });
+
+  it('stores, updates, and clears task Verify on handoff import', async () => {
+    const h = await seed();
+    const first = await h.store.importHandoff({
+      projectId: h.projectId,
+      markdown: [
+        'Ticket 1: First ticket',
+        'Verify: npm test',
+        'Tasks:',
+        '- [ ] Task A',
+        '  Verify: npm test -- task-a',
+        '- [ ] Task B',
+        '  Verify: npm test -- task-b',
+        '',
+      ].join('\n'),
+    });
+    const imported = first.results.find((row) => row.ticket.title === 'First ticket')!.ticket;
+    expect(imported.tasks.find((task) => task.title === 'Task A')!.verify).toBe('npm test -- task-a');
+    expect(imported.tasks.find((task) => task.title === 'Task B')!.verify).toBe('npm test -- task-b');
+
+    const second = await h.store.importHandoff({
+      projectId: h.projectId,
+      markdown: [
+        'Ticket 1: First ticket',
+        'Verify: npm test',
+        'Tasks:',
+        '- [ ] Task A',
+        '  Verify: npm test -- task-a-v2',
+        '- [ ] Task B',
+        '',
+      ].join('\n'),
+    });
+    const updated = second.results.find((row) => row.ticket.title === 'First ticket')!.ticket;
+    expect(updated.tasks.find((task) => task.title === 'Task A')!.verify).toBe('npm test -- task-a-v2');
+    expect(updated.tasks.find((task) => task.title === 'Task B')!.verify).toBeUndefined();
+  });
+
   it('returns NOT_FOUND for a missing ticket', async () => {
     const h = await seed();
     const res = await h.store.executeMcpTool('get_ticket_spec', { ticketKey: 'VB-99' });

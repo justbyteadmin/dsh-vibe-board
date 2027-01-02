@@ -1,6 +1,6 @@
 # Pull and Verification
 
-This document describes the work loop the board drives: the gates a ticket must pass before work starts, how Pull runs one task per fresh DeepSeek Harness (DSH) session, the independent verifier station that runs between tasks on tickets with `Verify` steps, and the four-line handoff delta that closes agent work. For the component layout and data flow see [architecture.md](architecture.md); for settings see [configuration.md](configuration.md); the canonical overview is the [root README](../README.md).
+This document describes the work loop the board drives: the gates a ticket must pass before work starts, how Pull runs one task per fresh DeepSeek Harness (DSH) session, the independent verifier station that runs task-scoped checks between tasks and the ticket final gate after the last task, and the four-line handoff delta that closes agent work. For the component layout and data flow see [architecture.md](architecture.md); for settings see [configuration.md](configuration.md); the canonical overview is the [root README](../README.md).
 
 ## Gates before work
 
@@ -80,14 +80,21 @@ On reload or restart, an active Pull re-attaches only if its current task is sti
 
 ## The verifier station
 
-Tickets with a `Verify` field get independent verification between the worker's close and the next task. Tickets without a `Verify` field keep the exact pre-station flow: a closed task advances immediately, with no verifier session.
+Every task can carry its own `Verify:` line in the ticket Markdown (rendered as an indented `Verify:` under the task). That is the task-scoped check. The ticket's top-level `Verify` is the final integrated gate and runs only after the ticket's last unfinished task closes; it is never required to pass at an intermediate task.
+
+When a task closes, the verifier gets:
+
+- the task's own `Verify`, whenever present;
+- the ticket's final `Verify` only when every other task on that ticket is already done.
+
+If both exist on the final task, both are checked. A non-final task with no task-level `Verify` owes no verifier and the Pull advances normally. Tickets with no applicable checks keep the pre-station behavior.
 
 ### What runs
 
-When a worker closes a task with a saved handoff delta on a `Verify` ticket, the Pull opens a fresh verifier session titled `Verify <TICKET.TASK>` (for example `Verify VB-3.T2`), using the same workspace and model and consuming the same per-task retry budget as worker sessions. The verifier never edits code and never changes the board beyond the single verdict call. Its prompt directs it to, in order:
+When a worker closes a task with a saved handoff delta and an applicable task or final-gate `Verify`, the Pull opens a fresh verifier session titled `Verify <TICKET.TASK>` (for example `Verify VB-3.T2`), using the same workspace and model and consuming the same per-task retry budget as worker sessions. The verifier never edits code and never changes the board beyond the single verdict call. Its prompt shows the task-scoped commands and, on the final task only, the ticket-level commands (intermediate prompts explicitly defer the final gate). It directs the verifier to, in order:
 
 1. find the delta's commit SHA in the `Verified` line and confirm the commit exists in the repository (for example `git show --stat <sha>`);
-2. run the ticket's `Verify` commands against that commit's state — for example in a temporary git worktree checked out at that SHA (removed afterwards), or directly if the current checkout already is that commit — without disturbing the main working tree, committing, or changing code to make the commands pass;
+2. run every command listed for this task against that commit's state — for example in a temporary git worktree checked out at that SHA (removed afterwards), or directly if the current checkout already is that commit — without disturbing the main working tree, committing, or changing code to make the commands pass;
 3. record the verdict itself via `vibeboard_verify`, with the exact commands run and their results as `evidence`.
 
 ### Independence rules

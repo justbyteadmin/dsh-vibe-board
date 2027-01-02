@@ -121,7 +121,9 @@ try {
     'Precheck: a.ts exists',
     'Tasks:',
     '- [ ] First task',
+    '  Verify: node --test first.test.mjs',
     '- [ ] Second task',
+    '  Verify: node --test second.test.mjs',
     'Verify: npm test',
     'Guard: one task per session',
     '',
@@ -162,14 +164,16 @@ try {
   const closed1 = await tool('vibeboard_update').execute({ ticketKey: firstKey, taskKey: 'T1', isDone: true, handoffDelta: delta }, {});
   assert.equal(closed1.updated, true);
   assert.equal(freshSessions.length, countBeforeBad + 1);
-  // TICKETBO-4.T1: PULL-1 carries a Verify field, so closing T1 opens a fresh
-  // verifier session titled 'Verify PULL-1.T1' instead of the next task's session.
+  // TICKETBO-4.T1: PULL-1's T1 carries a task-level Verify, so closing T1 opens
+  // a fresh verifier session titled 'Verify PULL-1.T1' instead of the next task's session.
   const verifierSession = freshSessions.at(-1);
   assert.equal(verifierSession.title, 'Verify PULL-1.T1');
   assert.ok(verifierSession.prompts[0].content[0].text.includes('Task under verification: PULL-1.T1'));
   assert.ok(verifierSession.prompts[0].content[0].text.includes('vibeboard_verify'));
   assert.ok(verifierSession.prompts[0].content[0].text.includes('NEVER edit code'));
   assert.ok(verifierSession.prompts[0].content[0].text.includes('abc1234def5678'));
+  assert.ok(verifierSession.prompts[0].content[0].text.includes('node --test first.test.mjs'));
+  assert.ok(verifierSession.prompts[0].content[0].text.includes('(deferred until the final task; do not run)'));
 
   const added = await tool('vibeboard_update').execute({ ticketKey: firstKey, addTask: 'Late corrective task' }, {});
   assert.equal(added.addedTask.taskKey, 'T3');
@@ -215,8 +219,8 @@ try {
   const humanClose1 = await call('POST', '/vibeboard/api/op', { op: 'ticket', payload: { ticketKey: sprintKeys[0], taskKey: 'T1', isDone: true, handoffDelta: delta } });
   assert.equal(humanClose1.ok, true, JSON.stringify(humanClose1));
   assert.equal(freshSessions.length, beforeSprint + 2);
-  // TICKETBO-4.T1: the sprint tickets carry Verify fields, so closing the first
-  // task opens a verifier session for it instead of the second ticket's session.
+  // TICKETBO-4.T1: each sprint ticket has one task, so that task is the final
+  // task and closing it opens its ticket-level verifier before the next ticket.
   assert.equal(freshSessions.at(-1).title, 'Verify ' + sprintKeys[0] + '.T1');
   assert.ok(freshSessions.at(-1).prompts[0].content[0].text.includes('Task under verification: ' + sprintKeys[0] + '.T1'));
   assert.equal(freshSessions.at(-1).selectedModels[0].model, 'qwen4-35b');
@@ -228,7 +232,12 @@ try {
   await call('POST', '/vibeboard/api/op', { op: 'pull', payload: { action: 'cancel' } });
 
   // Failure while opening the next session pauses the run; resume opens the next task only after Retry.
-  const failureMarkdown = ['Ticket 1: Failure handling','Type: Feature','Priority: Medium','Tasks:','- [ ] First failure task','- [ ] Second failure task','Verify: test',''].join('\n');
+  const failureMarkdown = [
+    'Ticket 1: Failure handling','Type: Feature','Priority: Medium','Tasks:',
+    '- [ ] First failure task','  Verify: node --test failure-one.mjs',
+    '- [ ] Second failure task','  Verify: node --test failure-two.mjs',
+    'Verify: test','',
+  ].join('\n');
   const failureImport = await call('POST', '/vibeboard/api/op', { op: 'import', payload: { markdown: failureMarkdown, project: 'PULL', sprintName: 'S3' } });
   const failureKey = failureImport.value.tickets[0].ticketKey;
   const failureStart = await call('POST', '/vibeboard/api/op', { op: 'pull', payload: { action: 'start', ticketKey: failureKey, workspaceId: 'ws-default', provider: 'deepseek-account', model: 'deepseek-flash' } });
@@ -299,7 +308,12 @@ try {
   // host restart (no duplicate), pauses with PULL_SESSION_MISSING when the
   // recorded verifier session is dead (no auto-replacement during recovery),
   // and a human resume then opens exactly one fresh verifier for the same task.
-  const verifyRestartMarkdown = ['Ticket 1: Verify restart','Type: Feature','Priority: Medium','Tasks:','- [ ] Verify restart first','- [ ] Verify restart second','Verify: npm test',''].join('\n');
+  const verifyRestartMarkdown = [
+    'Ticket 1: Verify restart','Type: Feature','Priority: Medium','Tasks:',
+    '- [ ] Verify restart first','  Verify: node --test restart-one.mjs',
+    '- [ ] Verify restart second','  Verify: node --test restart-two.mjs',
+    'Verify: npm test','',
+  ].join('\n');
   const verifyRestartImport = await call('POST', '/vibeboard/api/op', { op: 'import', payload: { markdown: verifyRestartMarkdown, project: 'PULL', sprintName: 'S7' } });
   assert.equal(verifyRestartImport.ok, true, JSON.stringify(verifyRestartImport));
   const verifyRestartKey = verifyRestartImport.value.tickets[0].ticketKey;
@@ -359,7 +373,12 @@ try {
   // verifying Pull and resumes, the worker fallback must not inherit the stale
   // verifier marker - otherwise the worker's later close would be misread as a
   // live verifier session and the Pull would wait on it instead of verifying.
-  const vrStaleMarkdown = ['Ticket 1: Verify stale marker','Type: Feature','Priority: Medium','Tasks:','- [ ] Stale marker task','- [ ] Stale marker second','Verify: npm test',''].join('\n');
+  const vrStaleMarkdown = [
+    'Ticket 1: Verify stale marker','Type: Feature','Priority: Medium','Tasks:',
+    '- [ ] Stale marker task','  Verify: node --test stale-one.mjs',
+    '- [ ] Stale marker second','  Verify: node --test stale-two.mjs',
+    'Verify: npm test','',
+  ].join('\n');
   const vrStaleImport = await call('POST', '/vibeboard/api/op', { op: 'import', payload: { markdown: vrStaleMarkdown, project: 'PULL', sprintName: 'S8' } });
   assert.equal(vrStaleImport.ok, true, JSON.stringify(vrStaleImport));
   const vrStaleKey = vrStaleImport.value.tickets[0].ticketKey;
@@ -526,13 +545,16 @@ try {
   const passMarkdown = [
     'Ticket 1: Verify pass flow','Type: Feature','Priority: Medium',
     'Contracts: host-level verifier contract',
-    'Tasks:','- [ ] Pass first task','- [ ] Pass second task',
+    'Tasks:','- [ ] Pass first task','  Verify: node tools/check-pass-t1.mjs',
+    '- [ ] Pass second task','  Verify: node tools/check-pass-t2.mjs',
     'Verify: node tools/check-pass.mjs','',
   ].join('\n');
   const passImport = await call('POST', '/vibeboard/api/op', { op: 'import', payload: { markdown: passMarkdown, project: 'VFP', projectName: 'Verify Pass Board', sprintName: 'VP sprint' } });
   assert.equal(passImport.ok, true, JSON.stringify(passImport));
   const passKey = passImport.value.tickets[0].ticketKey;
   assert.equal(passKey, 'VFP-1');
+  const passInitialBoard = await call('GET', '/vibeboard/api/board?project=VFP');
+  assert.equal(passInitialBoard.value.tickets[0].tasks[0].verify, 'node tools/check-pass-t1.mjs', 'the board task view exposes task-scoped Verify');
   const passNotePath = path.join(vaultPath, 'verify-pass-board', 'Tickets', passKey + '.md');
   const passStart = await call('POST', '/vibeboard/api/op', { op: 'pull', payload: { action: 'start', ticketKey: passKey, workspaceId: 'ws-default', provider: 'deepseek-account', model: 'deepseek-flash' } });
   assert.equal(passStart.ok, true, JSON.stringify(passStart));
@@ -556,7 +578,9 @@ try {
   assert.ok(passVerifierPrompt.includes('vibeboard_verify'));
   assert.ok(passVerifierPrompt.includes('NEVER edit code'));
   assert.ok(passVerifierPrompt.includes('abc1234def5678'), 'the verifier prompt cites the delta commit SHA');
-  assert.ok(passVerifierPrompt.includes('node tools/check-pass.mjs'), 'the verifier prompt carries the ticket Verify command');
+  assert.ok(passVerifierPrompt.includes('node tools/check-pass-t1.mjs'), 'the verifier prompt carries the T1 task Verify command');
+  assert.ok(!passVerifierPrompt.includes('node tools/check-pass.mjs'), 'the intermediate verifier prompt must not include the final ticket Verify');
+  assert.ok(passVerifierPrompt.includes('(deferred until the final task; do not run)'));
   let passBoard = await call('GET', '/vibeboard/api/board?project=VFP');
   assert.equal(passBoard.value.pulls.length, 1);
   assert.equal(passBoard.value.pulls[0].status, 'active');
@@ -585,6 +609,10 @@ try {
   const passCloseT2 = await tool('vibeboard_update').execute({ ticketKey: passKey, taskKey: 'T2', isDone: true, handoffDelta: delta }, {});
   assert.equal(passCloseT2.updated, true);
   assert.equal(freshSessions.at(-1).title, 'Verify ' + passKey + '.T2');
+  const passFinalPrompt = freshSessions.at(-1).prompts[0].content[0].text;
+  assert.ok(passFinalPrompt.includes('node tools/check-pass-t2.mjs'), 'the final verifier prompt carries the T2 task Verify command');
+  assert.ok(passFinalPrompt.includes('node tools/check-pass.mjs'), 'the final verifier prompt carries the final ticket Verify command');
+  assert.ok(!passFinalPrompt.includes('(deferred until the final task; do not run)'));
   const passVerdict2 = await tool('vibeboard_verify').execute({ ticketKey: passKey, taskKey: 'T2', verdict: 'pass', evidence: 'T4 pass evidence: check-pass T2 green', actor: 'verifier-agent' }, {});
   assert.equal(passVerdict2.verdict, 'pass');
   passBoard = await call('GET', '/vibeboard/api/board?project=VFP');
@@ -596,7 +624,8 @@ try {
   const failMarkdown = [
     'Ticket 1: Verify fail flow','Type: Feature','Priority: Medium',
     'Contracts: host-level verifier contract',
-    'Tasks:','- [ ] Fail first task','- [ ] Fail second task',
+    'Tasks:','- [ ] Fail first task','  Verify: node tools/check-fail-t1.mjs',
+    '- [ ] Fail second task','  Verify: node tools/check-fail-t2.mjs',
     'Verify: node tools/check-fail.mjs','',
   ].join('\n');
   const failImport = await call('POST', '/vibeboard/api/op', { op: 'import', payload: { markdown: failMarkdown, project: 'VFF', projectName: 'Verify Fail Board', sprintName: 'VF sprint' } });
@@ -705,7 +734,8 @@ try {
   const cancelMarkdown = [
     'Ticket 1: Verify cancel flow','Type: Feature','Priority: Medium',
     'Contracts: host-level verifier contract',
-    'Tasks:','- [ ] Cancel first task','- [ ] Cancel second task',
+    'Tasks:','- [ ] Cancel first task','  Verify: node tools/check-cancel-t1.mjs',
+    '- [ ] Cancel second task','  Verify: node tools/check-cancel-t2.mjs',
     'Verify: node tools/check-cancel.mjs','',
   ].join('\n');
   const cancelImport = await call('POST', '/vibeboard/api/op', { op: 'import', payload: { markdown: cancelMarkdown, project: 'VFC', projectName: 'Verify Cancel Board', sprintName: 'VC sprint' } });
@@ -730,6 +760,47 @@ try {
   const cancelCloseT2 = await tool('vibeboard_update').execute({ ticketKey: cancelKey, taskKey: 'T2', isDone: true, handoffDelta: delta }, {});
   assert.equal(cancelCloseT2.updated, true);
   assert.equal(freshSessions.length, cancelSessionsAfter, 'a cancelled pull schedules no session for a later close');
+
+  // Regression: a multi-task ticket with only a cumulative ticket Verify must
+  // not run that final gate against T1. T1 advances normally; the ticket Verify
+  // runs once, after the last task closes.
+  const finalOnlyMarkdown = [
+    'Ticket 1: Final-only verify flow','Type: Feature','Priority: Medium',
+    'Contracts: cumulative final-gate contract',
+    'Tasks:','- [ ] First final-only task','- [ ] Second final-only task',
+    'Verify: node tools/check-final-only.mjs','',
+  ].join('\n');
+  const finalOnlyImport = await call('POST', '/vibeboard/api/op', { op: 'import', payload: { markdown: finalOnlyMarkdown, project: 'VFT', projectName: 'Verify Final Board', sprintName: 'VT sprint' } });
+  assert.equal(finalOnlyImport.ok, true, JSON.stringify(finalOnlyImport));
+  const finalOnlyKey = finalOnlyImport.value.tickets[0].ticketKey;
+  assert.equal(finalOnlyKey, 'VFT-1');
+  const finalOnlyStart = await call('POST', '/vibeboard/api/op', { op: 'pull', payload: { action: 'start', ticketKey: finalOnlyKey, workspaceId: 'ws-default', provider: 'deepseek-account', model: 'deepseek-flash' } });
+  assert.equal(finalOnlyStart.ok, true, JSON.stringify(finalOnlyStart));
+  const finalOnlyClaim = await tool('vibeboard_update').execute({ ticketKey: finalOnlyKey, claim: true, claimedBy: 'DSH' }, {});
+  assert.equal(finalOnlyClaim.updated, true);
+  const finalOnlyBeforeT1 = freshSessions.length;
+  const finalOnlyCloseT1 = await tool('vibeboard_update').execute({ ticketKey: finalOnlyKey, taskKey: 'T1', isDone: true, handoffDelta: delta }, {});
+  assert.equal(finalOnlyCloseT1.updated, true);
+  assert.equal(freshSessions.length, finalOnlyBeforeT1 + 1, 'T1 must advance directly to the T2 worker, not a verifier');
+  assert.ok(freshSessions.at(-1).title.startsWith('Pull ' + finalOnlyKey + '.T2'));
+  let finalOnlyBoard = await call('GET', '/vibeboard/api/board?project=VFT');
+  assert.equal(finalOnlyBoard.value.pulls[0].currentTask, finalOnlyKey + '.T2');
+  assert.equal(finalOnlyBoard.value.pulls[0].verifyingTaskRef, null);
+  const finalOnlyBeforeT2 = freshSessions.length;
+  const finalOnlyCloseT2 = await tool('vibeboard_update').execute({ ticketKey: finalOnlyKey, taskKey: 'T2', isDone: true, handoffDelta: delta }, {});
+  assert.equal(finalOnlyCloseT2.updated, true);
+  assert.equal(freshSessions.length, finalOnlyBeforeT2 + 1, 'the last task opens one final-gate verifier');
+  const finalOnlyVerifier = freshSessions.at(-1);
+  assert.equal(finalOnlyVerifier.title, 'Verify ' + finalOnlyKey + '.T2');
+  const finalOnlyPrompt = finalOnlyVerifier.prompts[0].content[0].text;
+  assert.ok(finalOnlyPrompt.includes('node tools/check-final-only.mjs'), 'the final verifier runs the ticket Verify');
+  assert.ok(finalOnlyPrompt.includes('Task Verify commands (this task):\n  (none)'));
+  assert.ok(finalOnlyPrompt.includes('Ticket Verify commands (final integrated gate):\n  node tools/check-final-only.mjs'));
+  assert.ok(!finalOnlyPrompt.includes('(deferred until the final task; do not run)'));
+  const finalOnlyVerdict = await tool('vibeboard_verify').execute({ ticketKey: finalOnlyKey, taskKey: 'T2', verdict: 'pass', evidence: 'final-only regression: final gate passed', actor: 'verifier-agent' }, {});
+  assert.equal(finalOnlyVerdict.updated, true);
+  finalOnlyBoard = await call('GET', '/vibeboard/api/board?project=VFT');
+  assert.equal(finalOnlyBoard.value.pulls.length, 0, 'the final-only ticket completes after the final gate passes');
 
   assert.ok(warnings.length >= 0);
   console.log('HOST OK', 'sessions=' + freshSessions.length);

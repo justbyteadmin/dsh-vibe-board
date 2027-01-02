@@ -92,7 +92,7 @@ A project is any folder at the vault root (or one level down) whose `_project.md
 Every note is YAML frontmatter plus a Markdown body. A ticket note carries the machine state in frontmatter (`id`, `project_id`, `sprint_id`, `ticket_key`, `title`, `type`, `priority`, `status`, `position`, `claimed_by`, `source`, `blocked_by` wikilinks, `external_blockers`, `files`, `contracts`, `created_at`, `updated_at`, `tags`) and the human-readable state in sections:
 
 - `# <TICKET-KEY>: <title>` heading,
-- `## Tasks` - one Markdown checkbox line per task (`- [x] **VB-1.T2**: title ...`) carrying a `<!-- vb:task ... -->` metadata comment with the task id, order, blockers, completion time, and verifier verdict fields; a saved handoff delta renders as a blockquote under its task line,
+- `## Tasks` - one Markdown checkbox line per task (`- [x] **VB-1.T2**: title ...`) carrying a `<!-- vb:task ... -->` metadata comment with the task id, order, blockers, completion time, and verifier verdict fields; an optional task-scoped `Verify:` renders as an indented line under its task, and a saved handoff delta renders as a blockquote under its task line,
 - `## Precheck`, `## Verify`, `## Guard`, `## Notes` (a scratch space whose edits are preserved verbatim),
 - `## Activity Log` - the ticket's status, claim, task, delta, comment, and system entries,
 - plus custom sections such as `## Context` (the handoff `Context:` budget label, hydrated into task specs).

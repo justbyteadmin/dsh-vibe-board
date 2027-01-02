@@ -30,7 +30,7 @@ Because board state is plain Markdown/YAML, Obsidian is a first-class editor: yo
 - Imports handoff-style ticket Markdown into a project/sprint via `vibeboard_import`.
 - Tracks statuses, claims, task progress, blockers (with cycle and cross-project guards), and sprint/project lifecycles.
 - Runs the Pull loop: whole-ticket or whole-sprint pulls, one task per fresh DSH session, model and workspace choice, pause/resume/cancel.
-- Runs a verifier station for tickets with a `Verify` field: a fresh verifier session records an independent pass/fail verdict via `vibeboard_verify`.
+- Runs a verifier station for task-scoped `Verify` steps and each ticket's final `Verify`: a fresh verifier session records an independent pass/fail verdict via `vibeboard_verify`.
 - Reports read-only factory metrics per project and ticket type via `vibeboard_metrics`.
 - Picks up valid edits made in Obsidian through a periodic vault watcher (~2 s).
 - Migrates a legacy `board.json` once, with a backup, and refuses to run against a non-empty vault.
@@ -139,7 +139,7 @@ The typical loop:
 2. **Split the work** with `/handoff`: with the plugin loaded it writes tickets through `vibeboard_import`; without board tools it emits board-compatible Markdown.
 3. **Work the board**: open **Ticket board** in the DSH sidebar, or edit the vault directly in Obsidian - the plugin's ~2 s watcher picks up valid edits (malformed notes or conflict copies pause an active Pull instead of guessing).
 4. **Pull work**: start a whole-ticket or whole-sprint Pull; each task runs in a fresh DSH session with a workspace/model you choose (the workspace defaults to the registered workspace matching the project's repo path; there is no silent fallback). One Pull can be active or paused at a time.
-5. **Close out**: agent-driven task completion requires a four-line handoff delta (`Changed / Contracts / Verified / Next/Caveats`). On tickets with a `Verify` field, a fresh verifier session records an independent verdict via `vibeboard_verify` (the verifier actor must differ from the claimant); a `fail` verdict reopens the task and pauses the Pull with `PULL_VERIFY_FAILED`.
+5. **Close out**: agent-driven task completion requires a four-line handoff delta (`Changed / Contracts / Verified / Next/Caveats`). After a task closes, a fresh verifier runs that task's own `Verify`; the ticket-level `Verify` is added only when the last task closes. The verifier records an independent verdict via `vibeboard_verify` (the verifier actor must differ from the claimant); a `fail` verdict reopens the task and pauses the Pull with `PULL_VERIFY_FAILED`.
 
 ### Project controls in the panel
 

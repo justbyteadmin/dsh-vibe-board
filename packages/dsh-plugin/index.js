@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { BoardError, TicketboardEngine, defaultLegacyBoardPath, defaultRuntimeDir, defaultVaultPath, mapError } from './engine.js';
 import { migrateLegacyBoard, previewMigration } from './migration.js';
-import { STATUSES, findSprint, findTicket, nextPullTask, pullRef, pullScopeExists, pullView, renderPullPrompt, renderVerifyPrompt } from './views.js';
+import { STATUSES, findSprint, findTicket, nextPullTask, pullRef, pullScopeExists, pullView, renderPullPrompt, renderVerifyPrompt, verificationPlan } from './views.js';
 
 export const name = 'vibeboard';
 export const inject = ['tools'];
@@ -291,8 +291,8 @@ export function apply(ctx, config) {
 
   /**
    * TICKETBO-4.T3: the verification verdict the Pull currently owes, if any:
-   * the current task is a closed task with a saved handoff delta on a verify
-   * ticket that carries no verdict yet. This is exactly the state
+   * the current task is a closed task with a saved handoff delta and an
+   * applicable task/final verification check, with no verdict yet. This is exactly the state
    * runVerifyGate treats as verifier-owned, so restart recovery and resume
    * agree with the gate on when a verifier session owns the Pull. Returns
    * { ticket, task } when a verdict is owed and null otherwise (verify-less
@@ -309,8 +309,8 @@ export function apply(ctx, config) {
     if (task === undefined) return null;
     if (task.isDone !== true) return null;
     const savedDelta = typeof task.handoffDelta === 'string' ? task.handoffDelta.trim() : '';
-    const ticketVerify = typeof ticket.verify === 'string' ? ticket.verify.trim() : '';
-    if (savedDelta === '' || ticketVerify === '') return null; // verify-less: no verdict owed
+    if (savedDelta === '') return null;
+    if (!verificationPlan(ticket, task).hasChecks) return null; // no applicable check: no verdict owed
     if (task.verifyVerdict === 'pass' || task.verifyVerdict === 'fail') return null;
     return { ticket, task };
   }
@@ -325,10 +325,10 @@ export function apply(ctx, config) {
 
   /**
    * TICKETBO-4.T1/T2 verify gate. When the task the Pull is on has been closed
-   * by its worker with a saved delta and the ticket carries Verify steps, a
-   * fresh verifier session runs between the close and the next task: the
-   * verifier runs the ticket's Verify commands against the delta's commit SHA
-   * and records the verdict via vibeboard_verify. TICKETBO-4.T2 routes recorded
+   * by its worker with a saved delta and there is an applicable task-level or
+   * final ticket-level Verify, a fresh verifier session runs between the close
+   * and the next task: the verifier runs the scoped commands against the
+   * delta's commit SHA and records the verdict via vibeboard_verify. TICKETBO-4.T2 routes recorded
    * verdicts: pass steps aside so advanceRun proceeds exactly as before (next
    * unblocked task, completion, or wait-for-blockers); fail reopens the task
    * through vault-store (actor 'verifier', evidence as a comment) and pauses
@@ -353,8 +353,8 @@ export function apply(ctx, config) {
     // Only a task the worker already closed owes verification.
     if (task.isDone !== true) return null;
     const savedDelta = typeof task.handoffDelta === 'string' ? task.handoffDelta.trim() : '';
-    const ticketVerify = typeof ticket.verify === 'string' ? ticket.verify.trim() : '';
-    if (savedDelta === '' || ticketVerify === '') return null; // verify-less: today's behavior
+    if (savedDelta === '') return null;
+    if (!verificationPlan(ticket, task).hasChecks) return null; // no applicable check: today's behavior
     // TICKETBO-4.T2 verdict routing.
     // pass: the gate steps aside and advanceRun proceeds exactly as before -
     // nextPullTask opens the next unblocked task in board order, or the run

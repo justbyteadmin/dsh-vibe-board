@@ -267,6 +267,7 @@ function buildNotes(oldState, engine) {
           title: txt(oldTask.title) || '(untitled task)',
           isDone,
           blockedBy: arr(oldTask.blockedBy).map((ref) => normalizeTaskRef(ticketKey, ref)),
+          ...(txt(oldTask.verify) !== '' ? { verify: txt(oldTask.verify) } : {}),
           ...(txt(oldTask.handoffDelta) !== '' ? { handoffDelta: txt(oldTask.handoffDelta) } : {}),
           ...(isDone ? { completedAt: txt(oldTask.completedAt) || updatedAtTicket } : {}),
           createdAt: txt(oldTask.createdAt) || createdAtTicket,
